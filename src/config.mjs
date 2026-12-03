@@ -26,8 +26,9 @@ export const config = {
   token: process.env.WOLFBET_TOKEN || '',
   currency: (process.env.CURRENCY || 'usdt').toLowerCase(),
   baseBet: Number(process.env.BASE_BET || '0.00000256'),
-  scoutTarget: Number(process.env.SCOUT_TARGET || '1.01'),
+  scoutTarget: Number(process.env.SCOUT_TARGET || '1.0102'),
   mode: (process.env.MODE || 'collect').toLowerCase(), // 'collect' | 'sniper'
+  autoStart: String(process.env.AUTO_START || 'false').toLowerCase() === 'true',
   requestDelayMs: Math.max(50, Number(process.env.REQUEST_DELAY_MS || '140')),
   minBalanceStop: Number(process.env.MIN_BALANCE_STOP || '0.01'),
   stopWinAmount: Number(process.env.STOP_WIN_AMOUNT || '0'),

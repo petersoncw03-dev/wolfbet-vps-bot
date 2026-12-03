@@ -25,7 +25,7 @@ async function main() {
   let sessionPnl = 0;
   let lastMult = null;
   let lastOrderMode = config.mode.toUpperCase();
-  let running = true;
+  let running = config.autoStart;
   const startedAt = Date.now();
 
   let sniper = config.mode === 'sniper' ? createSniperEngine(config.baseBet) : null;
@@ -88,7 +88,7 @@ async function main() {
           config.baseBet = Math.max(0.00000001, Number(updates.baseBet));
           if (config.mode === 'sniper') sniper = createSniperEngine(config.baseBet);
         }
-        if (updates.scoutTarget !== undefined) config.scoutTarget = Math.max(1.01, Number(updates.scoutTarget));
+        if (updates.scoutTarget !== undefined) config.scoutTarget = Math.max(1.0102, Number(updates.scoutTarget));
         if (updates.requestDelayMs !== undefined) config.requestDelayMs = Math.max(50, Number(updates.requestDelayMs));
         if (updates.minBalanceStop !== undefined) config.minBalanceStop = Math.max(0, Number(updates.minBalanceStop));
         if (updates.stopWinAmount !== undefined) config.stopWinAmount = Math.max(0, Number(updates.stopWinAmount));
@@ -126,7 +126,11 @@ async function main() {
         continue;
       }
 
-      const mult = Number(bet.result_value);
+      const rawResult = Number(bet.result_value);
+      const gameName = String(bet.game?.name || bet.game || 'limbo').toLowerCase();
+      const mult = (gameName === 'dice' && String(bet.rule || '').toLowerCase() === 'under')
+        ? Number((99 / Math.max(0.01, rawResult)).toFixed(2))
+        : rawResult;
       const profit = Number(bet.profit || 0);
       const ts = bet.created_at ? new Date(bet.created_at).getTime() : Date.now();
       lastMult = mult;
@@ -134,7 +138,7 @@ async function main() {
       store.insertRound({
         id: bet.id || bet.hash || `wb_${ts}_${sessionRounds}`,
         hash: bet.hash || null,
-        game: bet.game || 'limbo',
+        game: gameName,
         currency: bet.currency || config.currency,
         amount: Number(bet.amount || order.amount),
         target: Number(bet.multiplier || order.target),
