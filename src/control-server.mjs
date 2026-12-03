@@ -29,11 +29,20 @@ export function startControlServer({ store, getStatus, onControl }) {
     }
 
     if (req.method === 'GET' && url.pathname === '/status') {
+      const limit = Math.min(1000, Math.max(1, Number(url.searchParams.get('limit') || '50')));
       const status = getStatus();
       const summary = store.getSummary();
-      const recent = store.getRecentRounds(25);
+      const recent = store.getRecentRounds(limit);
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ...status, summary, recent }));
+      return;
+    }
+
+    if (req.method === 'GET' && url.pathname === '/rounds') {
+      const limit = Math.min(10000, Math.max(1, Number(url.searchParams.get('limit') || '2000')));
+      const rows = store.getRecentRounds(limit);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ rounds: rows }));
       return;
     }
 
