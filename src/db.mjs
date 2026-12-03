@@ -1,0 +1,93 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+
+export function openDatabase(dbPath) {
+  fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+  const db = new DatabaseSync(dbPath);
+  db.exec(`
+    PRAGMA journal_mode = WAL;
+    PRAGMA synchronous = NORMAL;
+    CREATE TABLE IF NOT EXISTS rounds (
+      id TEXT PRIMARY KEY,
+      hash TEXT,
+      game TEXT NOT NULL,
+      currency TEXT NOT NULL,
+      amount REAL NOT NULL,
+      target REAL NOT NULL,
+      result_value REAL NOT NULL,
+      state TEXT NOT NULL,
+      profit REAL NOT NULL,
+      created_at TEXT,
+      ts INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_rounds_ts ON rounds(ts);
+  `);
+
+  const insertStmt = db.prepare(`
+    INSERT OR IGNORE INTO rounds (id, hash, game, currency, amount, target, result_value, state, profit, created_at, ts)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  const countStmt = db.prepare(`SELECT COUNT(*) AS cnt FROM rounds`);
+
+  const summaryStmt = db.prepare(`
+    SELECT
+      COUNT(*) AS total,
+      MIN(ts) AS min_ts,
+      MAX(ts) AS max_ts,
+      SUM(CASE WHEN result_value < 1.01 THEN 1 ELSE 0 END) AS lt_101,
+      SUM(CASE WHEN result_value >= 2 THEN 1 ELSE 0 END) AS gte_2,
+      SUM(CASE WHEN result_value >= 5 THEN 1 ELSE 0 END) AS gte_5,
+      SUM(CASE WHEN result_value >= 10 THEN 1 ELSE 0 END) AS gte_10,
+      SUM(CASE WHEN result_value >= 20 THEN 1 ELSE 0 END) AS gte_20,
+      SUM(CASE WHEN result_value >= 50 THEN 1 ELSE 0 END) AS gte_50,
+      SUM(CASE WHEN result_value >= 100 THEN 1 ELSE 0 END) AS gte_100,
+      SUM(profit) AS net_profit
+    FROM rounds
+  `);
+
+  return {
+    db,
+    insertRound(r) {
+      insertStmt.run(
+        String(r.id),
+        r.hash ? String(r.hash) : null,
+        String(r.game || 'limbo'),
+        String(r.currency || 'usdt'),
+        Number(r.amount || 0),
+        Number(r.target || 1.01),
+        Number(r.result_value),
+        String(r.state || 'loss'),
+        Number(r.profit || 0),
+        r.created_at || new Date(r.ts).toISOString(),
+        Number(r.ts)
+      );
+    },
+    insertMany(list) {
+      db.exec('BEGIN');
+      try {
+        for (const r of list) {
+          this.insertRound(r);
+        }
+        db.exec('COMMIT');
+      } catch (err) {
+        db.exec('ROLLBACK');
+        throw err;
+      }
+    },
+    getCount() {
+      return Number(countStmt.get().cnt || 0);
+    },
+    getSummary() {
+      return summaryStmt.get();
+    },
+    exportJson(outPath) {
+      const rows = db.prepare(`SELECT id, result_value AS multiplier, target, amount, profit, state, ts AS timestamp, created_at FROM rounds ORDER BY ts ASC`).all();
+      fs.mkdirSync(path.dirname(outPath), { recursive: true });
+      fs.writeFileSync(outPath, JSON.stringify(rows));
+      return rows.length;
+    }
+  };
+}
+

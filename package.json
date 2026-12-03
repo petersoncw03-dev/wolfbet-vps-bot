@@ -1,0 +1,17 @@
+{
+  "name": "wolfbet-vps-bot",
+  "version": "1.0.0",
+  "description": "Headless Wolfbet Limbo collector & strategy engine with SQLite database for VPS",
+  "type": "module",
+  "main": "src/index.mjs",
+  "scripts": {
+    "start": "node src/index.mjs",
+    "import-history": "node src/import-history.mjs",
+    "stats": "node src/stats.mjs",
+    "export": "node src/stats.mjs --export"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}
+
