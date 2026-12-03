@@ -1,7 +1,7 @@
 import { config } from './config.mjs';
 import { openDatabase } from './db.mjs';
 import { getCurrencyBalance, placeLimboBet, rateState } from './api.mjs';
-import { createSniperEngine } from './sniper-pack.mjs';
+import { createSniperEngine, WOLFBET_PACK } from './sniper-pack.mjs';
 import { startControlServer } from './control-server.mjs';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -28,7 +28,13 @@ async function main() {
   let running = config.autoStart;
   const startedAt = Date.now();
 
-  let sniper = config.mode === 'sniper' ? createSniperEngine(config.baseBet) : null;
+  let storedStrategies = store.getStrategies();
+  if (!storedStrategies || storedStrategies.length === 0) {
+    storedStrategies = WOLFBET_PACK;
+    store.saveStrategies(storedStrategies);
+  }
+
+  let sniper = config.mode === 'sniper' ? createSniperEngine(config.baseBet, storedStrategies) : null;
 
   console.log('==============================================================');
   console.log(`🐺 WOLFBET VPS BOT v1.1.0`);
@@ -50,6 +56,8 @@ async function main() {
       lastMult,
       lastOrderMode,
       inRecovery: sniper ? sniper.isInRecovery() : false,
+      strategies: storedStrategies,
+      sniperSnapshot: sniper ? sniper.getLiveSnapshot() : null,
       rateLimit: { remaining: rateState.remaining, limit: rateState.limit },
       uptimeSec: Math.floor((Date.now() - startedAt) / 1000),
       config: {
@@ -77,7 +85,7 @@ async function main() {
       } else if (action === 'update-config' && updates && typeof updates === 'object') {
         if (updates.mode === 'collect' || updates.mode === 'sniper') {
           config.mode = updates.mode;
-          sniper = config.mode === 'sniper' ? createSniperEngine(config.baseBet) : null;
+          sniper = config.mode === 'sniper' ? createSniperEngine(config.baseBet, storedStrategies) : null;
         }
         if (updates.currency) {
           config.currency = String(updates.currency).toLowerCase();
@@ -86,7 +94,7 @@ async function main() {
         }
         if (updates.baseBet !== undefined) {
           config.baseBet = Math.max(0.00000001, Number(updates.baseBet));
-          if (config.mode === 'sniper') sniper = createSniperEngine(config.baseBet);
+          if (sniper) sniper.setBaseBet(config.baseBet);
         }
         if (updates.scoutTarget !== undefined) config.scoutTarget = Math.max(1.0102, Number(updates.scoutTarget));
         if (updates.requestDelayMs !== undefined) config.requestDelayMs = Math.max(50, Number(updates.requestDelayMs));
@@ -94,8 +102,31 @@ async function main() {
         if (updates.stopWinAmount !== undefined) config.stopWinAmount = Math.max(0, Number(updates.stopWinAmount));
         if (updates.stopLossAmount !== undefined) config.stopLossAmount = Math.max(0, Number(updates.stopLossAmount));
         console.log('[Control API] ⚙️ Configurações atualizadas:', config);
+      } else if (action === 'save-strategies' && Array.isArray(payload.strategies)) {
+        storedStrategies = payload.strategies;
+        store.saveStrategies(storedStrategies);
+        if (sniper) sniper.setStrategies(storedStrategies);
+        console.log(`[Control API] 📋 Estratégias atualizadas (${storedStrategies.length}).`);
+      } else if (action === 'add-strategy' && payload.strategy && typeof payload.strategy === 'object') {
+        const s = payload.strategy;
+        const id = s.id || `wb_custom_${Date.now()}`;
+        const next = { ...s, id, active: s.active !== false };
+        storedStrategies = [...storedStrategies.filter(x => x.id !== id), next];
+        store.saveStrategies(storedStrategies);
+        if (sniper) sniper.setStrategies(storedStrategies);
+        console.log(`[Control API] ➕ Estratégia adicionada: ${next.name} (${id})`);
+      } else if (action === 'delete-strategy' && payload.id) {
+        storedStrategies = storedStrategies.filter(x => x.id !== payload.id);
+        store.saveStrategies(storedStrategies);
+        if (sniper) sniper.setStrategies(storedStrategies);
+        console.log(`[Control API] 🗑️ Estratégia removida: ${payload.id}`);
+      } else if (action === 'toggle-strategy' && payload.id) {
+        storedStrategies = storedStrategies.map(x => (x.id === payload.id ? { ...x, active: !(x.active !== false) } : x));
+        store.saveStrategies(storedStrategies);
+        if (sniper) sniper.setStrategies(storedStrategies);
+        console.log(`[Control API] 🔀 Estratégia alternada: ${payload.id}`);
       }
-      return { running, mode: config.mode, balance };
+      return { running, mode: config.mode, balance, strategies: storedStrategies };
     }
   });
 

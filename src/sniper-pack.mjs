@@ -1,28 +1,34 @@
-// Pack Limpo Wolfbet (7 estratégias validadas em 4/4 blocos + Prioridade 2C)
+// 2 Estratégias simples padrão para teste inicial na Wolfbet (mesma bet inicial: baseBetFactor 1.0)
 export const WOLFBET_PACK = [
-  { id: 'wb_8x_10r_6t_p2', name: '8x Exato (10r/6t Pós-2L + Esc50%)', target: 8, triggerTarget: 8, betTarget: 8, threshold: 10, maxEntries: 6, condition: 'post_2_loss', baseBetFactor: 1.0, galePct: 14.3, cycleLadder: { stepPct: 0.5, maxLevel: 4, winDropLevels: 1 } },
-  { id: 'wb_20x_5x_25r_15t', name: '20x via 5x (25r/15t Direto + Esc50%)', target: 20, triggerTarget: 5, betTarget: 20, threshold: 25, maxEntries: 15, condition: 'always', baseBetFactor: 0.6, galePct: 5.26, cycleLadder: { stepPct: 0.5, maxLevel: 4, winDropLevels: 1 } },
-  { id: 'wb_12x_3x_10r_10t_p2_fria', name: '12x via 3x (10r/10t P2L • Fria 10x)', target: 12, triggerTarget: 3, betTarget: 12, threshold: 10, maxEntries: 10, condition: 'post_2_loss', zoneFilter: { window: 100, mult: 10, maxHits: 8 }, baseBetFactor: 1.8, galePct: 9.09 },
-  { id: 'wb_15x_10x_15r_10t_p3', name: '15x via 10x (15r/10t Pós-3L)', target: 15, triggerTarget: 10, betTarget: 15, threshold: 15, maxEntries: 10, condition: 'post_3_loss', baseBetFactor: 0.8, galePct: 7.14 },
-  { id: 'wb_5x_2x_8r_4t', name: '5x via 2x (8r/4t Direto + Esc50%)', target: 5, triggerTarget: 2, betTarget: 5, threshold: 8, maxEntries: 4, condition: 'always', baseBetFactor: 1.0, galePct: 25, cycleLadder: { stepPct: 0.5, maxLevel: 4, winDropLevels: 1 } },
-  { id: 'wb_8x_15r_8t_p1', name: '8x Exato (15r/8t Pós-1L + Esc50%)', target: 8, triggerTarget: 8, betTarget: 8, threshold: 15, maxEntries: 8, condition: 'post_1_loss', baseBetFactor: 1.0, galePct: 14.3, cycleLadder: { stepPct: 0.5, maxLevel: 4, winDropLevels: 1 } },
-  { id: 'wb_10x_3x_10r_8t', name: '10x via 3x (10r/8t Direto)', target: 10, triggerTarget: 3, betTarget: 10, threshold: 10, maxEntries: 8, condition: 'always', baseBetFactor: 0.8, galePct: 11.11 }
+  { id: 'wb_test_2x_5r_3t', name: 'Teste 2x (5r/3t Direto)', target: 2, triggerTarget: 2, betTarget: 2, threshold: 5, maxEntries: 3, condition: 'always', baseBetFactor: 1.0, galePct: 100, active: true },
+  { id: 'wb_test_3x_6r_4t', name: 'Teste 3x (6r/4t Direto)', target: 3, triggerTarget: 3, betTarget: 3, threshold: 6, maxEntries: 4, condition: 'always', baseBetFactor: 1.0, galePct: 50, active: true }
 ];
 
-export function createSniperEngine(baseBet) {
-  const states = WOLFBET_PACK.map(def => ({
-    def,
+function makeState(def) {
+  return {
+    def: { ...def, active: def.active !== false },
     trigDrought: 0,
     consecLoss: 0,
     ladder: 0,
     inVirtCycle: false,
     virtShots: 0
-  }));
+  };
+}
+
+export function createSniperEngine(initialBaseBet, initialStrategies) {
+  let baseBet = Number(initialBaseBet) || 0.00000256;
+  let states = (Array.isArray(initialStrategies) && initialStrategies.length > 0 ? initialStrategies : WOLFBET_PACK).map(makeState);
 
   const recentMults = [];
+  const recentEvents = [];
   let activeSniper = null;
   let recoveryMode = false;
   let recoveryWins = 0;
+
+  function pushEvent(evt) {
+    recentEvents.unshift({ ts: Date.now(), ...evt });
+    if (recentEvents.length > 30) recentEvents.length = 30;
+  }
 
   function cmp2C(a, b) {
     const betA = baseBet * a.def.baseBetFactor;
@@ -35,6 +41,60 @@ export function createSniperEngine(baseBet) {
   }
 
   return {
+    setBaseBet(b) {
+      if (Number(b) > 0) baseBet = Number(b);
+    },
+    getStrategies() {
+      return states.map(s => s.def);
+    },
+    setStrategies(list) {
+      const prevMap = new Map(states.map(s => [s.def.id, s]));
+      const nextStates = (Array.isArray(list) ? list : []).map(def => {
+        const prev = prevMap.get(def.id);
+        const st = makeState(def);
+        if (prev) {
+          st.trigDrought = prev.trigDrought;
+          st.consecLoss = prev.consecLoss;
+          st.ladder = prev.ladder;
+        }
+        return st;
+      });
+      states = nextStates;
+      if (activeSniper) {
+        const stillActive = states.find(s => s.def.id === activeSniper.st.def.id && s.def.active !== false);
+        if (!stillActive) {
+          activeSniper = null;
+        } else {
+          activeSniper.st = stillActive;
+        }
+      }
+    },
+    getLiveSnapshot() {
+      return {
+        recoveryMode,
+        recoveryWins,
+        activeSniper: activeSniper
+          ? {
+              strategyId: activeSniper.st.def.id,
+              strategyName: activeSniper.st.def.name,
+              target: activeSniper.st.def.betTarget,
+              shot: activeSniper.shots + 1,
+              maxEntries: activeSniper.st.def.maxEntries,
+              bet: activeSniper.bet
+            }
+          : null,
+        states: states.map(s => ({
+          id: s.def.id,
+          name: s.def.name,
+          active: s.def.active !== false,
+          trigDrought: s.trigDrought,
+          threshold: s.def.threshold,
+          consecLoss: s.consecLoss,
+          ladder: s.ladder
+        })),
+        recentEvents: recentEvents.slice(0, 20)
+      };
+    },
     resetGales() {
       for (const st of states) st.ladder = 0;
       activeSniper = null;
@@ -71,15 +131,45 @@ export function createSniperEngine(baseBet) {
         const def = st.def;
         activeSniper.shots++;
         if (mult >= def.betTarget) {
+          pushEvent({
+            type: 'WIN',
+            strategyId: def.id,
+            strategyName: def.name,
+            target: def.betTarget,
+            bet: activeSniper.bet,
+            shot: activeSniper.shots,
+            maxEntries: def.maxEntries,
+            mult
+          });
           st.consecLoss = 0;
           if (def.cycleLadder) st.ladder = Math.max(0, st.ladder - (def.cycleLadder.winDropLevels || 1));
           activeSniper = null;
         } else if (activeSniper.shots >= def.maxEntries) {
+          pushEvent({
+            type: 'LOSS',
+            strategyId: def.id,
+            strategyName: def.name,
+            target: def.betTarget,
+            bet: activeSniper.bet,
+            shot: activeSniper.shots,
+            maxEntries: def.maxEntries,
+            mult
+          });
           st.consecLoss++;
           if (def.cycleLadder) st.ladder = Math.min(def.cycleLadder.maxLevel || 4, st.ladder + 1);
           activeSniper = null;
         } else {
           activeSniper.bet = activeSniper.bet * (1 + def.galePct / 100);
+          pushEvent({
+            type: 'GALE',
+            strategyId: def.id,
+            strategyName: def.name,
+            target: def.betTarget,
+            bet: activeSniper.bet,
+            shot: activeSniper.shots + 1,
+            maxEntries: def.maxEntries,
+            mult
+          });
         }
       }
 
@@ -125,6 +215,7 @@ export function createSniperEngine(baseBet) {
         const ready = [];
         for (const st of states) {
           const def = st.def;
+          if (def.active === false) continue;
           let ok = st.trigDrought >= def.threshold && st.trigDrought < def.threshold + def.maxEntries;
           if (ok && def.zoneFilter && (recentMults.length < 100 || zCount100 > def.zoneFilter.maxHits)) ok = false;
           if (!ok) continue;
@@ -155,6 +246,15 @@ export function createSniperEngine(baseBet) {
             startBet = startBet * Math.pow(1 + (chosen.def.cycleLadder.stepPct || 0.5), chosen.ladder);
           }
           activeSniper = { st: chosen, shots: 0, bet: startBet };
+          pushEvent({
+            type: 'ARM',
+            strategyId: chosen.def.id,
+            strategyName: chosen.def.name,
+            target: chosen.def.betTarget,
+            bet: startBet,
+            shot: 1,
+            maxEntries: chosen.def.maxEntries
+          });
         }
       }
     }

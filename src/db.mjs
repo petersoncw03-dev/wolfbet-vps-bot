@@ -22,6 +22,11 @@ export function openDatabase(dbPath) {
       ts INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_rounds_ts ON rounds(ts);
+    CREATE TABLE IF NOT EXISTS strategies (
+      id TEXT PRIMARY KEY,
+      json TEXT NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
   `);
 
   const insertStmt = db.prepare(`
@@ -93,6 +98,32 @@ export function openDatabase(dbPath) {
       fs.mkdirSync(path.dirname(outPath), { recursive: true });
       fs.writeFileSync(outPath, JSON.stringify(rows));
       return rows.length;
+    },
+    getStrategies() {
+      const rows = db.prepare(`SELECT json FROM strategies ORDER BY rowid ASC`).all();
+      const out = [];
+      for (const row of rows) {
+        try {
+          out.push(JSON.parse(row.json));
+        } catch {}
+      }
+      return out;
+    },
+    saveStrategies(list) {
+      const now = Date.now();
+      const insertStrat = db.prepare(`INSERT INTO strategies (id, json, updated_at) VALUES (?, ?, ?)`);
+      db.exec('BEGIN');
+      try {
+        db.exec('DELETE FROM strategies');
+        for (const s of list) {
+          if (!s || !s.id) continue;
+          insertStrat.run(String(s.id), JSON.stringify(s), now);
+        }
+        db.exec('COMMIT');
+      } catch (err) {
+        db.exec('ROLLBACK');
+        throw err;
+      }
     }
   };
 }
