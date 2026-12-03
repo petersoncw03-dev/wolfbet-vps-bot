@@ -2,16 +2,17 @@ import { config } from './config.mjs';
 import { openDatabase } from './db.mjs';
 import { getCurrencyBalance, placeLimboBet, rateState } from './api.mjs';
 import { createSniperEngine } from './sniper-pack.mjs';
+import { startControlServer } from './control-server.mjs';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 let stopping = false;
 process.on('SIGINT', () => {
-  console.log('\n[Bot] Recebido SIGINT. Finalizando após a rodada atual...');
+  console.log('\n[Bot] Recebido SIGINT. Finalizando...');
   stopping = true;
 });
 process.on('SIGTERM', () => {
-  console.log('\n[Bot] Recebido SIGTERM. Finalizando após a rodada atual...');
+  console.log('\n[Bot] Recebido SIGTERM. Finalizando...');
   stopping = true;
 });
 
@@ -22,31 +23,99 @@ async function main() {
   let sessionStartBal = balance;
   let sessionRounds = 0;
   let sessionPnl = 0;
+  let lastMult = null;
+  let lastOrderMode = config.mode.toUpperCase();
+  let running = true;
   const startedAt = Date.now();
 
+  let sniper = config.mode === 'sniper' ? createSniperEngine(config.baseBet) : null;
+
   console.log('==============================================================');
-  console.log(`🐺 WOLFBET VPS BOT v1.0.0`);
+  console.log(`🐺 WOLFBET VPS BOT v1.1.0`);
   console.log(`Modo: ${config.mode.toUpperCase()} | Moeda: ${config.currency.toUpperCase()} | Saldo: ${balance}`);
   console.log(`Bet Base: ${config.baseBet} | Alvo Scout: ${config.scoutTarget}x | Delay: ${config.requestDelayMs}ms`);
   console.log(`Banco SQLite: ${config.dbPath} (${initialDbCount} rodadas já salvas)`);
   console.log('==============================================================');
 
-  if (balance < config.baseBet || balance < config.minBalanceStop) {
-    console.error(`[Bot] Saldo (${balance}) abaixo do mínimo configurado (${Math.max(config.baseBet, config.minBalanceStop)}). Abortando.`);
-    process.exit(1);
-  }
-
-  const sniper = config.mode === 'sniper' ? createSniperEngine(config.baseBet) : null;
+  startControlServer({
+    store,
+    getStatus: () => ({
+      running,
+      mode: config.mode,
+      currency: config.currency,
+      balance,
+      sessionStartBal,
+      sessionRounds,
+      sessionPnl,
+      lastMult,
+      lastOrderMode,
+      inRecovery: sniper ? sniper.isInRecovery() : false,
+      rateLimit: { remaining: rateState.remaining, limit: rateState.limit },
+      uptimeSec: Math.floor((Date.now() - startedAt) / 1000),
+      config: {
+        baseBet: config.baseBet,
+        scoutTarget: config.scoutTarget,
+        requestDelayMs: config.requestDelayMs,
+        minBalanceStop: config.minBalanceStop,
+        stopWinAmount: config.stopWinAmount,
+        stopLossAmount: config.stopLossAmount
+      }
+    }),
+    onControl: async (payload) => {
+      const { action, updates } = payload;
+      if (action === 'start') {
+        balance = await getCurrencyBalance(config.currency);
+        sessionStartBal = balance;
+        running = true;
+        console.log('[Control API] ▶️ Bot INICIADO via painel.');
+      } else if (action === 'stop') {
+        running = false;
+        console.log('[Control API] ⏹️ Bot PAUSADO via painel.');
+      } else if (action === 'reset-gales') {
+        if (sniper) sniper.resetGales();
+        console.log('[Control API] 🔄 Gales resetados via painel.');
+      } else if (action === 'update-config' && updates && typeof updates === 'object') {
+        if (updates.mode === 'collect' || updates.mode === 'sniper') {
+          config.mode = updates.mode;
+          sniper = config.mode === 'sniper' ? createSniperEngine(config.baseBet) : null;
+        }
+        if (updates.currency) {
+          config.currency = String(updates.currency).toLowerCase();
+          balance = await getCurrencyBalance(config.currency);
+          sessionStartBal = balance;
+        }
+        if (updates.baseBet !== undefined) {
+          config.baseBet = Math.max(0.00000001, Number(updates.baseBet));
+          if (config.mode === 'sniper') sniper = createSniperEngine(config.baseBet);
+        }
+        if (updates.scoutTarget !== undefined) config.scoutTarget = Math.max(1.01, Number(updates.scoutTarget));
+        if (updates.requestDelayMs !== undefined) config.requestDelayMs = Math.max(50, Number(updates.requestDelayMs));
+        if (updates.minBalanceStop !== undefined) config.minBalanceStop = Math.max(0, Number(updates.minBalanceStop));
+        if (updates.stopWinAmount !== undefined) config.stopWinAmount = Math.max(0, Number(updates.stopWinAmount));
+        if (updates.stopLossAmount !== undefined) config.stopLossAmount = Math.max(0, Number(updates.stopLossAmount));
+        console.log('[Control API] ⚙️ Configurações atualizadas:', config);
+      }
+      return { running, mode: config.mode, balance };
+    }
+  });
 
   while (!stopping) {
+    if (!running) {
+      await sleep(500);
+      continue;
+    }
+
     try {
       const order = sniper
         ? sniper.getNextOrder(config.scoutTarget)
         : { mode: 'COLLECT', target: config.scoutTarget, amount: config.baseBet };
 
+      lastOrderMode = order.mode;
+
       if (balance < order.amount || balance < config.minBalanceStop) {
-        console.warn(`[Bot] 🛑 Saldo (${balance}) atingiu limite mínimo (${config.minBalanceStop}). Encerrando.`);
-        break;
+        console.warn(`[Bot] 🛑 Saldo (${balance}) atingiu limite mínimo (${config.minBalanceStop}). Pausando automaticamente.`);
+        running = false;
+        continue;
       }
 
       const res = await placeLimboBet(order.amount, order.target, config.currency);
@@ -60,6 +129,7 @@ async function main() {
       const mult = Number(bet.result_value);
       const profit = Number(bet.profit || 0);
       const ts = bet.created_at ? new Date(bet.created_at).getTime() : Date.now();
+      lastMult = mult;
 
       store.insertRound({
         id: bet.id || bet.hash || `wb_${ts}_${sessionRounds}`,
@@ -103,11 +173,9 @@ async function main() {
       }
 
       if (sessionRounds % 100 === 0) {
-        const elapsedMin = Math.max(0.01, (Date.now() - startedAt) / 60000);
-        const rpm = (sessionRounds / elapsedMin).toFixed(0);
         const totalDb = store.getCount();
         console.log(
-          `[${new Date().toISOString()}] Sessão: ${sessionRounds}r (${rpm} r/min) | DB Total: ${totalDb} | Última: ${mult.toFixed(2)}x | Saldo: ${balance.toFixed(8)} (${sessionPnl >= 0 ? '+' : ''}${sessionPnl.toFixed(8)}) | RL: ${rateState.remaining}/${rateState.limit}`
+          `[${new Date().toISOString()}] Sessão: ${sessionRounds}r | DB Total: ${totalDb} | Última: ${mult.toFixed(2)}x | Saldo: ${balance.toFixed(8)} | RL: ${rateState.remaining}/${rateState.limit}`
         );
       }
 
@@ -125,4 +193,3 @@ main().catch(err => {
   console.error(err);
   process.exit(1);
 });
-

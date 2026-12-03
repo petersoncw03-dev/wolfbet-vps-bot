@@ -32,7 +32,9 @@ export const config = {
   minBalanceStop: Number(process.env.MIN_BALANCE_STOP || '0.01'),
   stopWinAmount: Number(process.env.STOP_WIN_AMOUNT || '0'),
   stopLossAmount: Number(process.env.STOP_LOSS_AMOUNT || '0'),
-  dbPath: path.resolve(process.cwd(), process.env.DB_PATH || './data/wolfbet.db')
+  dbPath: path.resolve(process.cwd(), process.env.DB_PATH || './data/wolfbet.db'),
+  controlPort: Number(process.env.CONTROL_PORT || process.env.PORT || '3001'),
+  controlSecret: process.env.CONTROL_SECRET || 'wolf-apex-2026'
 };
 
 if (!config.token) {

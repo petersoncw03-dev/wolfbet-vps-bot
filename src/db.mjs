@@ -82,8 +82,14 @@ export function openDatabase(dbPath) {
     getSummary() {
       return summaryStmt.get();
     },
+    getRecentRounds(limit = 25) {
+      return db.prepare(`SELECT id, result_value AS multiplier, target, amount, profit, state, ts, created_at FROM rounds ORDER BY ts DESC LIMIT ?`).all(limit);
+    },
+    getAllRoundsForExport() {
+      return db.prepare(`SELECT id, result_value AS multiplier, target, amount, profit, state, ts AS timestamp, created_at FROM rounds ORDER BY ts ASC`).all();
+    },
     exportJson(outPath) {
-      const rows = db.prepare(`SELECT id, result_value AS multiplier, target, amount, profit, state, ts AS timestamp, created_at FROM rounds ORDER BY ts ASC`).all();
+      const rows = this.getAllRoundsForExport();
       fs.mkdirSync(path.dirname(outPath), { recursive: true });
       fs.writeFileSync(outPath, JSON.stringify(rows));
       return rows.length;
