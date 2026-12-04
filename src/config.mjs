@@ -26,6 +26,7 @@ export const config = {
   token: process.env.WOLFBET_TOKEN || '',
   currency: (process.env.CURRENCY || 'usdt').toLowerCase(),
   baseBet: Number(process.env.BASE_BET || '0.00000256'),
+  sniperBaseBet: Number(process.env.SNIPER_BASE_BET || '0.0005'),
   scoutTarget: Number(process.env.SCOUT_TARGET || '1.0102'),
   mode: (process.env.MODE || 'collect').toLowerCase(), // 'collect' | 'sniper'
   autoStart: String(process.env.AUTO_START || 'false').toLowerCase() === 'true',

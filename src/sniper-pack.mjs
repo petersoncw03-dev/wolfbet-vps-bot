@@ -15,8 +15,9 @@ function makeState(def) {
   };
 }
 
-export function createSniperEngine(initialBaseBet, initialStrategies) {
+export function createSniperEngine(initialBaseBet, initialStrategies, initialSniperBaseBet, onEvent) {
   let baseBet = Number(initialBaseBet) || 0.00000256;
+  let sniperBaseBet = Number(initialSniperBaseBet) || 0.0005;
   let states = (Array.isArray(initialStrategies) && initialStrategies.length > 0 ? initialStrategies : WOLFBET_PACK).map(makeState);
 
   const recentMults = [];
@@ -26,13 +27,17 @@ export function createSniperEngine(initialBaseBet, initialStrategies) {
   let recoveryWins = 0;
 
   function pushEvent(evt) {
-    recentEvents.unshift({ ts: Date.now(), ...evt });
+    const fullEvt = { ts: Date.now(), ...evt };
+    recentEvents.unshift(fullEvt);
     if (recentEvents.length > 30) recentEvents.length = 30;
+    if (typeof onEvent === 'function') {
+      try { onEvent(fullEvt); } catch {}
+    }
   }
 
   function cmp2C(a, b) {
-    const betA = baseBet * a.def.baseBetFactor;
-    const betB = baseBet * b.def.baseBetFactor;
+    const betA = sniperBaseBet * a.def.baseBetFactor;
+    const betB = sniperBaseBet * b.def.baseBetFactor;
     const profA = (a.def.betTarget - 1) * betA;
     const profB = (b.def.betTarget - 1) * betB;
     if (Math.abs(profA - profB) > 1e-12) return profB - profA;
@@ -43,6 +48,9 @@ export function createSniperEngine(initialBaseBet, initialStrategies) {
   return {
     setBaseBet(b) {
       if (Number(b) > 0) baseBet = Number(b);
+    },
+    setSniperBaseBet(b) {
+      if (Number(b) > 0) sniperBaseBet = Number(b);
     },
     getStrategies() {
       return states.map(s => s.def);
@@ -241,7 +249,7 @@ export function createSniperEngine(initialBaseBet, initialStrategies) {
           const chosen = ready[0];
           chosen.inVirtCycle = false;
           chosen.virtShots = 0;
-          let startBet = baseBet * chosen.def.baseBetFactor;
+          let startBet = sniperBaseBet * chosen.def.baseBetFactor;
           if (chosen.def.cycleLadder && chosen.ladder > 0) {
             startBet = startBet * Math.pow(1 + (chosen.def.cycleLadder.stepPct || 0.5), chosen.ladder);
           }

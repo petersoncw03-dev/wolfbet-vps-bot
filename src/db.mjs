@@ -27,6 +27,18 @@ export function openDatabase(dbPath) {
       json TEXT NOT NULL,
       updated_at INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS sniper_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      ts INTEGER NOT NULL,
+      type TEXT NOT NULL,
+      strategy_id TEXT,
+      strategy_name TEXT,
+      target REAL,
+      bet REAL,
+      shot INTEGER,
+      max_entries INTEGER,
+      mult REAL
+    );
   `);
 
   const insertStmt = db.prepare(`
@@ -124,6 +136,30 @@ export function openDatabase(dbPath) {
         db.exec('ROLLBACK');
         throw err;
       }
+    },
+    insertSniperEvent(ev) {
+      db.prepare(`
+        INSERT INTO sniper_events (ts, type, strategy_id, strategy_name, target, bet, shot, max_entries, mult)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        Number(ev.ts || Date.now()),
+        String(ev.type || 'EVENT'),
+        ev.strategyId ? String(ev.strategyId) : null,
+        ev.strategyName ? String(ev.strategyName) : null,
+        ev.target !== undefined ? Number(ev.target) : null,
+        ev.bet !== undefined ? Number(ev.bet) : null,
+        ev.shot !== undefined ? Number(ev.shot) : null,
+        ev.maxEntries !== undefined ? Number(ev.maxEntries) : null,
+        ev.mult !== undefined ? Number(ev.mult) : null
+      );
+    },
+    getSniperEvents(limit = 50) {
+      return db.prepare(`
+        SELECT ts, type, strategy_id AS strategyId, strategy_name AS strategyName, target, bet, shot, max_entries AS maxEntries, mult
+        FROM sniper_events
+        ORDER BY id DESC
+        LIMIT ?
+      `).all(limit);
     }
   };
 }

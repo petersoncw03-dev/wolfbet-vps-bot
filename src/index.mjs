@@ -34,12 +34,12 @@ async function main() {
     store.saveStrategies(storedStrategies);
   }
 
-  let sniper = config.mode === 'sniper' ? createSniperEngine(config.baseBet, storedStrategies) : null;
+  let sniper = config.mode === 'sniper' ? createSniperEngine(config.baseBet, storedStrategies, config.sniperBaseBet, (evt) => store.insertSniperEvent(evt)) : null;
 
   console.log('==============================================================');
   console.log(`🐺 WOLFBET VPS BOT v1.1.0`);
   console.log(`Modo: ${config.mode.toUpperCase()} | Moeda: ${config.currency.toUpperCase()} | Saldo: ${balance}`);
-  console.log(`Bet Base: ${config.baseBet} | Alvo Scout: ${config.scoutTarget}x | Delay: ${config.requestDelayMs}ms`);
+  console.log(`Bet Scout: ${config.baseBet} | Bet Sniper: ${config.sniperBaseBet} | Alvo Scout: ${config.scoutTarget}x | Delay: ${config.requestDelayMs}ms`);
   console.log(`Banco SQLite: ${config.dbPath} (${initialDbCount} rodadas já salvas)`);
   console.log('==============================================================');
 
@@ -58,10 +58,12 @@ async function main() {
       inRecovery: sniper ? sniper.isInRecovery() : false,
       strategies: storedStrategies,
       sniperSnapshot: sniper ? sniper.getLiveSnapshot() : null,
+      sniperEvents: store.getSniperEvents(50),
       rateLimit: { remaining: rateState.remaining, limit: rateState.limit },
       uptimeSec: Math.floor((Date.now() - startedAt) / 1000),
       config: {
         baseBet: config.baseBet,
+        sniperBaseBet: config.sniperBaseBet,
         scoutTarget: config.scoutTarget,
         requestDelayMs: config.requestDelayMs,
         minBalanceStop: config.minBalanceStop,
@@ -85,7 +87,7 @@ async function main() {
       } else if (action === 'update-config' && updates && typeof updates === 'object') {
         if (updates.mode === 'collect' || updates.mode === 'sniper') {
           config.mode = updates.mode;
-          sniper = config.mode === 'sniper' ? createSniperEngine(config.baseBet, storedStrategies) : null;
+          sniper = config.mode === 'sniper' ? createSniperEngine(config.baseBet, storedStrategies, config.sniperBaseBet, (evt) => store.insertSniperEvent(evt)) : null;
         }
         if (updates.currency) {
           config.currency = String(updates.currency).toLowerCase();
@@ -95,6 +97,10 @@ async function main() {
         if (updates.baseBet !== undefined) {
           config.baseBet = Math.max(0.00000001, Number(updates.baseBet));
           if (sniper) sniper.setBaseBet(config.baseBet);
+        }
+        if (updates.sniperBaseBet !== undefined) {
+          config.sniperBaseBet = Math.max(0.00000001, Number(updates.sniperBaseBet));
+          if (sniper) sniper.setSniperBaseBet(config.sniperBaseBet);
         }
         if (updates.scoutTarget !== undefined) config.scoutTarget = Math.max(1.0102, Number(updates.scoutTarget));
         if (updates.requestDelayMs !== undefined) config.requestDelayMs = Math.max(50, Number(updates.requestDelayMs));
