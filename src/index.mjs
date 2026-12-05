@@ -243,7 +243,7 @@ async function main() {
 
       if (sniper) {
         const wasRecovery = sniper.isInRecovery();
-        sniper.onRoundResult(mult);
+        sniper.onRoundResult(mult, balance);
         if (wasRecovery && !sniper.isInRecovery()) {
           sessionStartBal = balance;
           console.log(`[Sniper ✅] Sistema melhorou (2 Greens virtuais)! Retomando Snipers a partir de ${balance}`);

@@ -1,11 +1,10 @@
-// Pack Elite Wolfbet (6 estratégias validadas em 6/6 blocos de 278k rodadas reais)
+// Pack Elite Wolfbet (5 estratégias lucrativas validadas ao vivo, dimensionadas por % da banca)
 export const WOLFBET_PACK = [
-  { id: 'wb_8x_5x_15r_10t_p2_f8', name: '8x via 5x (15r/10t Pós-2L Fria8 + Esc50%)', target: 8, triggerTarget: 5, betTarget: 8, threshold: 15, maxEntries: 10, condition: 'post_2_loss', zoneFilter: { window: 100, mult: 10, maxHits: 8 }, baseBetFactor: 1.0, galePct: 16.5, cycleLadder: { stepPct: 0.5, maxLevel: 4, winDropLevels: 1 }, active: true },
-  { id: 'wb_3x_8r_3t_p3', name: '3x Exato (8r/3t Pós-3L + Esc50%)', target: 3, triggerTarget: 3, betTarget: 3, threshold: 8, maxEntries: 3, condition: 'post_3_loss', baseBetFactor: 1.0, galePct: 50, cycleLadder: { stepPct: 0.5, maxLevel: 4, winDropLevels: 1 }, active: true },
-  { id: 'wb_30x_40r_25t_p3_f8', name: '30x Exato (40r/25t Pós-3L Fria8 + Esc50%)', target: 30, triggerTarget: 30, betTarget: 30, threshold: 40, maxEntries: 25, condition: 'post_3_loss', zoneFilter: { window: 100, mult: 10, maxHits: 8 }, baseBetFactor: 1.0, galePct: 4.5, cycleLadder: { stepPct: 0.5, maxLevel: 4, winDropLevels: 1 }, active: true },
-  { id: 'wb_15x_5x_12r_15t_p3', name: '15x via 5x (12r/15t Pós-3L + Esc50%)', target: 15, triggerTarget: 5, betTarget: 15, threshold: 12, maxEntries: 15, condition: 'post_3_loss', baseBetFactor: 1.0, galePct: 8.5, cycleLadder: { stepPct: 0.5, maxLevel: 4, winDropLevels: 1 }, active: true },
-  { id: 'wb_2x_5r_4t_p1', name: '2x Exato (5r/4t Pós-1L + Esc50%)', target: 2, triggerTarget: 2, betTarget: 2, threshold: 5, maxEntries: 4, condition: 'post_1_loss', baseBetFactor: 1.0, galePct: 110, cycleLadder: { stepPct: 0.5, maxLevel: 4, winDropLevels: 1 }, active: true },
-  { id: 'wb_12x_3x_10r_8t_p3_f10', name: '12x via 3x (10r/8t Pós-3L Fria10 + Esc50%)', target: 12, triggerTarget: 3, betTarget: 12, threshold: 10, maxEntries: 8, condition: 'post_3_loss', zoneFilter: { window: 100, mult: 10, maxHits: 10 }, baseBetFactor: 1.0, galePct: 9.09, cycleLadder: { stepPct: 0.5, maxLevel: 4, winDropLevels: 1 }, active: true }
+  { id: 'wb_8x_5x_15r_10t_p2_f8', name: '8x via 5x (15r/10t Pós-2L Fria8 + Esc50%)', target: 8, triggerTarget: 5, betTarget: 8, threshold: 15, maxEntries: 10, condition: 'post_2_loss', zoneFilter: { window: 100, mult: 10, maxHits: 8 }, bankrollPct: 0.15, baseBetFactor: 1.0, galePct: 16.5, cycleLadder: { stepPct: 0.5, maxLevel: 4, winDropLevels: 1 }, active: true },
+  { id: 'wb_3x_8r_3t_p3', name: '3x Exato (8r/3t Pós-3L + Esc50%)', target: 3, triggerTarget: 3, betTarget: 3, threshold: 8, maxEntries: 3, condition: 'post_3_loss', bankrollPct: 0.15, baseBetFactor: 1.0, galePct: 50, cycleLadder: { stepPct: 0.5, maxLevel: 4, winDropLevels: 1 }, active: true },
+  { id: 'wb_30x_40r_25t_p3_f8', name: '30x Exato (40r/25t Pós-3L Fria8 + Esc50%)', target: 30, triggerTarget: 30, betTarget: 30, threshold: 40, maxEntries: 25, condition: 'post_3_loss', zoneFilter: { window: 100, mult: 10, maxHits: 8 }, bankrollPct: 0.15, baseBetFactor: 1.0, galePct: 4.5, cycleLadder: { stepPct: 0.5, maxLevel: 4, winDropLevels: 1 }, active: true },
+  { id: 'wb_15x_5x_12r_15t_p3', name: '15x via 5x (12r/15t Pós-3L + Esc50%)', target: 15, triggerTarget: 5, betTarget: 15, threshold: 12, maxEntries: 15, condition: 'post_3_loss', bankrollPct: 0.12, baseBetFactor: 1.0, galePct: 8.5, cycleLadder: { stepPct: 0.5, maxLevel: 4, winDropLevels: 1 }, active: true },
+  { id: 'wb_12x_3x_10r_8t_p3_f10', name: '12x via 3x (10r/8t Pós-3L Fria10 + Esc50%)', target: 12, triggerTarget: 3, betTarget: 12, threshold: 10, maxEntries: 8, condition: 'post_3_loss', zoneFilter: { window: 100, mult: 10, maxHits: 10 }, bankrollPct: 0.15, baseBetFactor: 1.0, galePct: 9.09, cycleLadder: { stepPct: 0.5, maxLevel: 4, winDropLevels: 1 }, active: true }
 ];
 
 function makeState(def) {
@@ -39,9 +38,20 @@ export function createSniperEngine(initialBaseBet, initialStrategies, initialSni
     }
   }
 
+  let liveBalance = 0;
+
+  function calcBaseForDef(def, bal) {
+    const b = Number(bal || liveBalance || 0);
+    if (Number(def.bankrollPct) > 0 && b > 0) {
+      const raw = b * (Number(def.bankrollPct) / 100);
+      return Math.max(0.00000256, Number(raw.toFixed(6)));
+    }
+    return Math.max(0.00000256, Number((sniperBaseBet * (def.baseBetFactor || 1)).toFixed(8)));
+  }
+
   function cmp2C(a, b) {
-    const betA = sniperBaseBet * a.def.baseBetFactor;
-    const betB = sniperBaseBet * b.def.baseBetFactor;
+    const betA = calcBaseForDef(a.def, liveBalance);
+    const betB = calcBaseForDef(b.def, liveBalance);
     const profA = (a.def.betTarget - 1) * betA;
     const profB = (b.def.betTarget - 1) * betB;
     if (Math.abs(profA - profB) > 1e-12) return profB - profA;
@@ -137,7 +147,8 @@ export function createSniperEngine(initialBaseBet, initialStrategies, initialSni
         shot: 0
       };
     },
-    onRoundResult(mult) {
+    onRoundResult(mult, currentBalance) {
+      if (Number(currentBalance) > 0) liveBalance = Number(currentBalance);
       if (activeSniper) {
         const st = activeSniper.st;
         const def = st.def;
@@ -253,9 +264,9 @@ export function createSniperEngine(initialBaseBet, initialStrategies, initialSni
           const chosen = ready[0];
           chosen.inVirtCycle = false;
           chosen.virtShots = 0;
-          let startBet = sniperBaseBet * chosen.def.baseBetFactor;
+          let startBet = calcBaseForDef(chosen.def, liveBalance);
           if (chosen.def.cycleLadder && chosen.ladder > 0) {
-            startBet = startBet * Math.pow(1 + (chosen.def.cycleLadder.stepPct || 0.5), chosen.ladder);
+            startBet = Number((startBet * Math.pow(1 + (chosen.def.cycleLadder.stepPct || 0.5), chosen.ladder)).toFixed(8));
           }
           activeSniper = { st: chosen, shots: 0, bet: startBet };
           pushEvent({
