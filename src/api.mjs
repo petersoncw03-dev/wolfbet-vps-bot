@@ -21,11 +21,14 @@ function sleep(ms) {
 
 async function request(method, path, body = null, attempt = 1) {
   const url = `${BASE_URL}${path}`;
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(new Error('HTTP timeout (15s)')), 15000);
   try {
     const res = await fetch(url, {
       method,
       headers: defaultHeaders,
-      body: body ? JSON.stringify(body) : undefined
+      body: body ? JSON.stringify(body) : undefined,
+      signal: ac.signal
     });
 
     const lim = res.headers.get('x-ratelimit-limit');
@@ -35,6 +38,8 @@ async function request(method, path, body = null, attempt = 1) {
     rateState.lastStatus = res.status;
 
     if (res.status === 429) {
+      clearTimeout(timer);
+      try { await res.body?.cancel(); } catch {}
       const retryAfter = Number(res.headers.get('retry-after') || '0');
       const waitMs = Math.max(retryAfter * 1000, Math.min(60000, 5000 * attempt));
       console.warn(`[API] 429 Rate Limit! Pausando ${Math.round(waitMs / 1000)}s (tentativa ${attempt})...`);
@@ -43,6 +48,8 @@ async function request(method, path, body = null, attempt = 1) {
     }
 
     if (res.status >= 500 && attempt <= 5) {
+      clearTimeout(timer);
+      try { await res.body?.cancel(); } catch {}
       const waitMs = 2000 * attempt;
       console.warn(`[API] Erro ${res.status}. Tentando novamente em ${waitMs}ms...`);
       await sleep(waitMs);
@@ -50,6 +57,7 @@ async function request(method, path, body = null, attempt = 1) {
     }
 
     const data = await res.json();
+    clearTimeout(timer);
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}: ${JSON.stringify(data)}`);
     }
@@ -62,9 +70,12 @@ async function request(method, path, body = null, attempt = 1) {
 
     return data;
   } catch (err) {
-    if (attempt <= 5 && (err.name === 'TypeError' || String(err.message).includes('fetch'))) {
+    clearTimeout(timer);
+    const msg = String(err?.message || err);
+    const isTransient = err?.name === 'TypeError' || err?.name === 'AbortError' || msg.includes('fetch') || msg.includes('timeout');
+    if (method === 'GET' && attempt <= 5 && isTransient) {
       const waitMs = 2000 * attempt;
-      console.warn(`[API] Falha de rede (${err.message}). Retry em ${waitMs}ms...`);
+      console.warn(`[API] Falha de rede (${msg}). Retry em ${waitMs}ms...`);
       await sleep(waitMs);
       return request(method, path, body, attempt + 1);
     }

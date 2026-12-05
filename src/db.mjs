@@ -39,6 +39,10 @@ export function openDatabase(dbPath) {
       max_entries INTEGER,
       mult REAL
     );
+    CREATE TABLE IF NOT EXISTS settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
   `);
 
   const insertStmt = db.prepare(`
@@ -160,6 +164,14 @@ export function openDatabase(dbPath) {
         ORDER BY id DESC
         LIMIT ?
       `).all(limit);
+    },
+    getSetting(key) {
+      const row = db.prepare(`SELECT value FROM settings WHERE key = ?`).get(String(key));
+      if (!row) return null;
+      try { return JSON.parse(row.value); } catch { return row.value; }
+    },
+    setSetting(key, value) {
+      db.prepare(`INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`).run(String(key), JSON.stringify(value));
     }
   };
 }

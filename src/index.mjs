@@ -19,6 +19,20 @@ process.on('SIGTERM', () => {
 async function main() {
   const store = openDatabase(config.dbPath);
   const initialDbCount = store.getCount();
+  const savedCfg = store.getSetting('runtime_config');
+  if (savedCfg && typeof savedCfg === 'object') {
+    if (savedCfg.mode === 'collect' || savedCfg.mode === 'sniper') config.mode = savedCfg.mode;
+    if (savedCfg.currency) config.currency = String(savedCfg.currency).toLowerCase();
+    if (Number(savedCfg.baseBet) > 0) config.baseBet = Number(savedCfg.baseBet);
+    if (Number(savedCfg.sniperBaseBet) > 0) config.sniperBaseBet = Number(savedCfg.sniperBaseBet);
+    if (Number(savedCfg.scoutTarget) >= 1.0102) config.scoutTarget = Number(savedCfg.scoutTarget);
+    if (Number(savedCfg.requestDelayMs) >= 50) config.requestDelayMs = Number(savedCfg.requestDelayMs);
+    if (Number(savedCfg.minBalanceStop) >= 0) config.minBalanceStop = Number(savedCfg.minBalanceStop);
+    if (Number(savedCfg.stopWinAmount) >= 0) config.stopWinAmount = Number(savedCfg.stopWinAmount);
+    if (Number(savedCfg.stopLossAmount) >= 0) config.stopLossAmount = Number(savedCfg.stopLossAmount);
+    if (typeof savedCfg.running === 'boolean') config.autoStart = savedCfg.running;
+  }
+
   let balance = await getCurrencyBalance(config.currency);
   let sessionStartBal = balance;
   let sessionRounds = 0;
@@ -26,7 +40,25 @@ async function main() {
   let lastMult = null;
   let lastOrderMode = config.mode.toUpperCase();
   let running = config.autoStart;
+  let lastError = null;
+  let lastErrorAt = null;
+  let lastRoundAt = null;
   const startedAt = Date.now();
+
+  function persistConfig() {
+    store.setSetting('runtime_config', {
+      mode: config.mode,
+      currency: config.currency,
+      baseBet: config.baseBet,
+      sniperBaseBet: config.sniperBaseBet,
+      scoutTarget: config.scoutTarget,
+      requestDelayMs: config.requestDelayMs,
+      minBalanceStop: config.minBalanceStop,
+      stopWinAmount: config.stopWinAmount,
+      stopLossAmount: config.stopLossAmount,
+      running
+    });
+  }
 
   let storedStrategies = store.getStrategies();
   if (!storedStrategies || storedStrategies.length === 0) {
@@ -59,7 +91,10 @@ async function main() {
       strategies: storedStrategies,
       sniperSnapshot: sniper ? sniper.getLiveSnapshot() : null,
       sniperEvents: store.getSniperEvents(50),
-      rateLimit: { remaining: rateState.remaining, limit: rateState.limit },
+      rateLimit: { remaining: rateState.remaining, limit: rateState.limit, lastStatus: rateState.lastStatus },
+      lastError,
+      lastErrorAt,
+      lastRoundAt,
       uptimeSec: Math.floor((Date.now() - startedAt) / 1000),
       config: {
         baseBet: config.baseBet,
@@ -77,9 +112,12 @@ async function main() {
         balance = await getCurrencyBalance(config.currency);
         sessionStartBal = balance;
         running = true;
+        lastError = null;
+        persistConfig();
         console.log('[Control API] ▶️ Bot INICIADO via painel.');
       } else if (action === 'stop') {
         running = false;
+        persistConfig();
         console.log('[Control API] ⏹️ Bot PAUSADO via painel.');
       } else if (action === 'reset-gales') {
         if (sniper) sniper.resetGales();
@@ -107,6 +145,7 @@ async function main() {
         if (updates.minBalanceStop !== undefined) config.minBalanceStop = Math.max(0, Number(updates.minBalanceStop));
         if (updates.stopWinAmount !== undefined) config.stopWinAmount = Math.max(0, Number(updates.stopWinAmount));
         if (updates.stopLossAmount !== undefined) config.stopLossAmount = Math.max(0, Number(updates.stopLossAmount));
+        persistConfig();
         console.log('[Control API] ⚙️ Configurações atualizadas:', config);
       } else if (action === 'save-strategies' && Array.isArray(payload.strategies)) {
         storedStrategies = payload.strategies;
@@ -155,7 +194,13 @@ async function main() {
         continue;
       }
 
-      const res = await placeLimboBet(order.amount, order.target, config.currency);
+      let betTimer;
+      const res = await Promise.race([
+        placeLimboBet(order.amount, order.target, config.currency),
+        new Promise((_, reject) => {
+          betTimer = setTimeout(() => reject(new Error('Watchdog timeout (18s) aguardando Wolfbet API')), 18000);
+        })
+      ]).finally(() => clearTimeout(betTimer));
       const bet = res.bet || res.data?.bet || res;
       if (!bet || bet.result_value === undefined) {
         console.warn('[Bot] Resposta inesperada da API:', JSON.stringify(res));
@@ -171,6 +216,8 @@ async function main() {
       const profit = Number(bet.profit || 0);
       const ts = bet.created_at ? new Date(bet.created_at).getTime() : Date.now();
       lastMult = mult;
+      lastRoundAt = Date.now();
+      lastError = null;
 
       store.insertRound({
         id: bet.id || bet.hash || `wb_${ts}_${sessionRounds}`,
@@ -222,7 +269,9 @@ async function main() {
 
       await sleep(config.requestDelayMs);
     } catch (err) {
-      console.error(`[Bot] Erro no loop: ${err.message}`);
+      lastError = String(err?.message || err);
+      lastErrorAt = Date.now();
+      console.error(`[Bot] Erro no loop: ${lastError}`);
       await sleep(3000);
     }
   }
