@@ -96,7 +96,7 @@ export async function getCurrencyBalance(currency = config.currency) {
 
 export async function placeLimboBet(amount, multiplier, currency = config.currency) {
   const reqMult = Math.max(1.0102, Number(multiplier));
-  const winChance = Math.min(98, Math.max(0.0001, Number((99 / reqMult).toFixed(4))));
+  const winChance = Math.min(98, Math.max(0.01, Number((99 / reqMult).toFixed(2))));
   const exactMult = Number((99 / winChance).toFixed(4));
   const payload = {
     game: 'limbo',
