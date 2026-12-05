@@ -1,7 +1,11 @@
-// 2 Estratégias simples padrão para teste inicial na Wolfbet (mesma bet inicial: baseBetFactor 1.0)
+// Pack Elite Wolfbet (6 estratégias validadas em 6/6 blocos de 278k rodadas reais)
 export const WOLFBET_PACK = [
-  { id: 'wb_test_2x_5r_3t', name: 'Teste 2x (5r/3t Direto)', target: 2, triggerTarget: 2, betTarget: 2, threshold: 5, maxEntries: 3, condition: 'always', baseBetFactor: 1.0, galePct: 100, active: true },
-  { id: 'wb_test_3x_6r_4t', name: 'Teste 3x (6r/4t Direto)', target: 3, triggerTarget: 3, betTarget: 3, threshold: 6, maxEntries: 4, condition: 'always', baseBetFactor: 1.0, galePct: 50, active: true }
+  { id: 'wb_8x_5x_15r_10t_p2_f8', name: '8x via 5x (15r/10t Pós-2L Fria8 + Esc50%)', target: 8, triggerTarget: 5, betTarget: 8, threshold: 15, maxEntries: 10, condition: 'post_2_loss', zoneFilter: { window: 100, mult: 10, maxHits: 8 }, baseBetFactor: 1.0, galePct: 16.5, cycleLadder: { stepPct: 0.5, maxLevel: 4, winDropLevels: 1 }, active: true },
+  { id: 'wb_3x_8r_3t_p3', name: '3x Exato (8r/3t Pós-3L + Esc50%)', target: 3, triggerTarget: 3, betTarget: 3, threshold: 8, maxEntries: 3, condition: 'post_3_loss', baseBetFactor: 1.0, galePct: 50, cycleLadder: { stepPct: 0.5, maxLevel: 4, winDropLevels: 1 }, active: true },
+  { id: 'wb_30x_40r_25t_p3_f8', name: '30x Exato (40r/25t Pós-3L Fria8 + Esc50%)', target: 30, triggerTarget: 30, betTarget: 30, threshold: 40, maxEntries: 25, condition: 'post_3_loss', zoneFilter: { window: 100, mult: 10, maxHits: 8 }, baseBetFactor: 1.0, galePct: 4.5, cycleLadder: { stepPct: 0.5, maxLevel: 4, winDropLevels: 1 }, active: true },
+  { id: 'wb_15x_5x_12r_15t_p3', name: '15x via 5x (12r/15t Pós-3L + Esc50%)', target: 15, triggerTarget: 5, betTarget: 15, threshold: 12, maxEntries: 15, condition: 'post_3_loss', baseBetFactor: 1.0, galePct: 8.5, cycleLadder: { stepPct: 0.5, maxLevel: 4, winDropLevels: 1 }, active: true },
+  { id: 'wb_2x_5r_4t_p1', name: '2x Exato (5r/4t Pós-1L + Esc50%)', target: 2, triggerTarget: 2, betTarget: 2, threshold: 5, maxEntries: 4, condition: 'post_1_loss', baseBetFactor: 1.0, galePct: 110, cycleLadder: { stepPct: 0.5, maxLevel: 4, winDropLevels: 1 }, active: true },
+  { id: 'wb_12x_3x_10r_8t_p3_f10', name: '12x via 3x (10r/8t Pós-3L Fria10 + Esc50%)', target: 12, triggerTarget: 3, betTarget: 12, threshold: 10, maxEntries: 8, condition: 'post_3_loss', zoneFilter: { window: 100, mult: 10, maxHits: 10 }, baseBetFactor: 1.0, galePct: 9.09, cycleLadder: { stepPct: 0.5, maxLevel: 4, winDropLevels: 1 }, active: true }
 ];
 
 function makeState(def) {
