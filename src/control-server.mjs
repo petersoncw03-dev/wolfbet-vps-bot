@@ -1,4 +1,5 @@
 import http from 'node:http';
+import zlib from 'node:zlib';
 import { config } from './config.mjs';
 
 export function startControlServer({ store, getStatus, onControl }) {
@@ -39,7 +40,22 @@ export function startControlServer({ store, getStatus, onControl }) {
     }
 
     if (req.method === 'GET' && url.pathname === '/rounds') {
-      const limit = Math.min(10000, Math.max(1, Number(url.searchParams.get('limit') || '2000')));
+      const isCompact = url.searchParams.get('compact') === '1';
+      const maxCap = isCompact ? 300000 : 10000;
+      const limit = Math.min(maxCap, Math.max(1, Number(url.searchParams.get('limit') || '2000')));
+      if (isCompact) {
+        const payload = JSON.stringify(store.getCompactRounds(limit));
+        const ae = String(req.headers['accept-encoding'] || '');
+        if (ae.includes('gzip')) {
+          const gz = zlib.gzipSync(payload);
+          res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip' });
+          res.end(gz);
+        } else {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(payload);
+        }
+        return;
+      }
       const rows = store.getRecentRounds(limit);
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ rounds: rows }));

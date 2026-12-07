@@ -106,6 +106,18 @@ export function openDatabase(dbPath) {
     getRecentRounds(limit = 25) {
       return db.prepare(`SELECT id, result_value AS multiplier, target, amount, profit, state, ts, created_at FROM rounds ORDER BY ts DESC LIMIT ?`).all(limit);
     },
+    getCompactRounds(limit = 10000) {
+      const rows = db.prepare(`SELECT result_value AS m, profit AS p FROM rounds ORDER BY ts DESC LIMIT ?`).all(limit);
+      const len = rows.length;
+      const mults = new Array(len);
+      const profits = new Array(len);
+      for (let i = 0; i < len; i++) {
+        const r = rows[len - 1 - i];
+        mults[i] = r.m;
+        profits[i] = r.p;
+      }
+      return { mults, profits };
+    },
     getAllRoundsForExport() {
       return db.prepare(`SELECT id, result_value AS multiplier, target, amount, profit, state, ts AS timestamp, created_at FROM rounds ORDER BY ts ASC`).all();
     },
