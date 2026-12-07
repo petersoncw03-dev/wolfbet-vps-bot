@@ -30,7 +30,7 @@ export const config = {
   scoutTarget: Number(process.env.SCOUT_TARGET || '1.0102'),
   mode: (process.env.MODE || 'collect').toLowerCase(), // 'collect' | 'sniper'
   autoStart: String(process.env.AUTO_START || 'false').toLowerCase() === 'true',
-  requestDelayMs: Math.max(50, Number(process.env.REQUEST_DELAY_MS || '140')),
+  requestDelayMs: Math.max(50, Number(process.env.REQUEST_DELAY_MS || '80')),
   minBalanceStop: Number(process.env.MIN_BALANCE_STOP || '0.01'),
   stopWinAmount: Number(process.env.STOP_WIN_AMOUNT || '0'),
   stopLossAmount: Number(process.env.STOP_LOSS_AMOUNT || '0'),
