@@ -1,9 +1,15 @@
-// Pack Elite Wolfbet (4 estratégias calibradas pelo MaxDD real de 572k rodadas, sem Esc50% nas altas)
+// Pack Elite Wolfbet (10 estratégias validadas em 6/6 blocos de 602k rodadas, sem Esc50%, dimensionadas por % da banca)
 export const WOLFBET_PACK = [
-  { id: 'wb_3x_8r_3t_p3', name: '3x Exato (8r/3t Pós-3L + Esc50%)', target: 3, triggerTarget: 3, betTarget: 3, threshold: 8, maxEntries: 3, condition: 'post_3_loss', bankrollPct: 0.15, baseBetFactor: 1.0, galePct: 50, cycleLadder: { stepPct: 0.5, maxLevel: 4, winDropLevels: 1 }, active: true },
-  { id: 'wb_12x_3x_10r_8t_p3_f10', name: '12x via 3x (10r/8t Pós-3L Fria10)', target: 12, triggerTarget: 3, betTarget: 12, threshold: 10, maxEntries: 8, condition: 'post_3_loss', zoneFilter: { window: 100, mult: 10, maxHits: 10 }, bankrollPct: 0.06, baseBetFactor: 1.0, galePct: 9.09, active: true },
-  { id: 'wb_15x_5x_12r_15t_p3', name: '15x via 5x (12r/15t Pós-3L)', target: 15, triggerTarget: 5, betTarget: 15, threshold: 12, maxEntries: 15, condition: 'post_3_loss', bankrollPct: 0.05, baseBetFactor: 1.0, galePct: 8.5, active: true },
-  { id: 'wb_30x_40r_25t_p3_f8', name: '30x Exato (40r/25t Pós-3L Fria8)', target: 30, triggerTarget: 30, betTarget: 30, threshold: 40, maxEntries: 25, condition: 'post_3_loss', zoneFilter: { window: 100, mult: 10, maxHits: 8 }, bankrollPct: 0.03, baseBetFactor: 1.0, galePct: 4.5, active: true }
+  { id: 'wb_12x_3x_10r_10t_p4_f10', name: '12x via 3x (10r/10t Pós-4L Fria10)', target: 12, triggerTarget: 3, betTarget: 12, threshold: 10, maxEntries: 10, condition: 'post_4_loss', zoneFilter: { window: 100, mult: 10, maxHits: 10 }, bankrollPct: 0.15, baseBetFactor: 1.0, galePct: 9.09, active: true },
+  { id: 'wb_20x_45r_25t_p3_f10', name: '20x Exato (45r/25t Pós-3L Fria10)', target: 20, triggerTarget: 20, betTarget: 20, threshold: 45, maxEntries: 25, condition: 'post_3_loss', zoneFilter: { window: 100, mult: 10, maxHits: 10 }, bankrollPct: 0.10, baseBetFactor: 1.0, galePct: 5.26, active: true },
+  { id: 'wb_15x_5x_12r_15t_p3', name: '15x via 5x (12r/15t Pós-3L)', target: 15, triggerTarget: 5, betTarget: 15, threshold: 12, maxEntries: 15, condition: 'post_3_loss', bankrollPct: 0.06, baseBetFactor: 1.0, galePct: 7.14, active: true },
+  { id: 'wb_10x_5x_25r_12t_p1_f8', name: '10x via 5x (25r/12t Pós-1L Fria8)', target: 10, triggerTarget: 5, betTarget: 10, threshold: 25, maxEntries: 12, condition: 'post_1_loss', zoneFilter: { window: 100, mult: 10, maxHits: 8 }, bankrollPct: 0.10, baseBetFactor: 1.0, galePct: 11.11, active: true },
+  { id: 'wb_5x_3x_8r_5t_p3_f8', name: '5x via 3x (8r/5t Pós-3L Fria8)', target: 5, triggerTarget: 3, betTarget: 5, threshold: 8, maxEntries: 5, condition: 'post_3_loss', zoneFilter: { window: 100, mult: 10, maxHits: 8 }, bankrollPct: 0.15, baseBetFactor: 1.0, galePct: 25, active: true },
+  { id: 'wb_8x_3x_22r_8t_all', name: '8x via 3x (22r/8t Direto)', target: 8, triggerTarget: 3, betTarget: 8, threshold: 22, maxEntries: 8, condition: 'always', bankrollPct: 0.15, baseBetFactor: 1.0, galePct: 14.3, active: true },
+  { id: 'wb_15x_10x_45r_12t_p3_f8', name: '15x via 10x (45r/12t Pós-3L Fria8)', target: 15, triggerTarget: 10, betTarget: 15, threshold: 45, maxEntries: 12, condition: 'post_3_loss', zoneFilter: { window: 100, mult: 10, maxHits: 8 }, bankrollPct: 0.12, baseBetFactor: 1.0, galePct: 7.14, active: true },
+  { id: 'wb_3x_10r_5t_p2_f8', name: '3x Exato (10r/5t Pós-2L Fria8)', target: 3, triggerTarget: 3, betTarget: 3, threshold: 10, maxEntries: 5, condition: 'post_2_loss', zoneFilter: { window: 100, mult: 10, maxHits: 8 }, bankrollPct: 0.20, baseBetFactor: 1.0, galePct: 50, active: true },
+  { id: 'wb_3x_8r_3t_p4', name: '3x Exato (8r/3t Pós-4L)', target: 3, triggerTarget: 3, betTarget: 3, threshold: 8, maxEntries: 3, condition: 'post_4_loss', bankrollPct: 0.20, baseBetFactor: 1.0, galePct: 50, active: true },
+  { id: 'wb_2x_9r_4t_p1', name: '2x Exato (9r/4t Pós-1L)', target: 2, triggerTarget: 2, betTarget: 2, threshold: 9, maxEntries: 4, condition: 'post_1_loss', bankrollPct: 0.20, baseBetFactor: 1.0, galePct: 100, active: true }
 ];
 
 function makeState(def) {
@@ -242,7 +248,7 @@ export function createSniperEngine(initialBaseBet, initialStrategies, initialSni
           if (ok && def.zoneFilter && (recentMults.length < 100 || zCount100 > def.zoneFilter.maxHits)) ok = false;
           if (!ok) continue;
 
-          const reqL = def.condition === 'post_1_loss' ? 1 : def.condition === 'post_2_loss' ? 2 : def.condition === 'post_3_loss' ? 3 : 0;
+          const reqL = def.condition === 'post_1_loss' ? 1 : def.condition === 'post_2_loss' ? 2 : def.condition === 'post_3_loss' ? 3 : def.condition === 'post_4_loss' ? 4 : 0;
           if (st.consecLoss >= reqL) {
             if (recoveryMode) {
               if (!st.inVirtCycle && st.trigDrought === def.threshold) {
