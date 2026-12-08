@@ -1,4 +1,4 @@
-// Pack Elite Wolfbet (10 estratégias 6/6, sem Esc50%, porcentagens rebalanceadas pelo DD individual)
+// Pack Elite Wolfbet (11 estratégias: Pack 10 + 100x Seca V4-A)
 export const WOLFBET_PACK = [
   { id: 'wb_12x_3x_10r_10t_p4_f10', name: '12x via 3x (10r/10t Pós-4L Fria10)', target: 12, triggerTarget: 3, betTarget: 12, threshold: 10, maxEntries: 10, condition: 'post_4_loss', zoneFilter: { window: 100, mult: 10, maxHits: 10 }, bankrollPct: 0.060, baseBetFactor: 1.0, galePct: 9.09, active: true },
   { id: 'wb_20x_45r_25t_p3_f10', name: '20x Exato (45r/25t Pós-3L Fria10)', target: 20, triggerTarget: 20, betTarget: 20, threshold: 45, maxEntries: 25, condition: 'post_3_loss', zoneFilter: { window: 100, mult: 10, maxHits: 10 }, bankrollPct: 0.025, baseBetFactor: 1.0, galePct: 5.26, active: true },
@@ -9,7 +9,8 @@ export const WOLFBET_PACK = [
   { id: 'wb_15x_10x_45r_12t_p3_f8', name: '15x via 10x (45r/12t Pós-3L Fria8)', target: 15, triggerTarget: 10, betTarget: 15, threshold: 45, maxEntries: 12, condition: 'post_3_loss', zoneFilter: { window: 100, mult: 10, maxHits: 8 }, bankrollPct: 0.030, baseBetFactor: 1.0, galePct: 7.14, active: true },
   { id: 'wb_3x_10r_5t_p2_f8', name: '3x Exato (10r/5t Pós-2L Fria8)', target: 3, triggerTarget: 3, betTarget: 3, threshold: 10, maxEntries: 5, condition: 'post_2_loss', zoneFilter: { window: 100, mult: 10, maxHits: 8 }, bankrollPct: 0.100, baseBetFactor: 1.0, galePct: 50, active: true },
   { id: 'wb_3x_8r_3t_p4', name: '3x Exato (8r/3t Pós-4L)', target: 3, triggerTarget: 3, betTarget: 3, threshold: 8, maxEntries: 3, condition: 'post_4_loss', bankrollPct: 0.100, baseBetFactor: 1.0, galePct: 50, active: true },
-  { id: 'wb_2x_9r_4t_p1', name: '2x Exato (9r/4t Pós-1L)', target: 2, triggerTarget: 2, betTarget: 2, threshold: 9, maxEntries: 4, condition: 'post_1_loss', bankrollPct: 0.100, baseBetFactor: 1.0, galePct: 100, active: true }
+  { id: 'wb_2x_9r_4t_p1', name: '2x Exato (9r/4t Pós-1L)', target: 2, triggerTarget: 2, betTarget: 2, threshold: 9, maxEntries: 4, condition: 'post_1_loss', bankrollPct: 0.100, baseBetFactor: 1.0, galePct: 100, active: true },
+  { id: 'wb_100x_600r_250t', name: '100x Seca (600r/250t g1.1%)', target: 100, triggerTarget: 100, betTarget: 100, threshold: 600, maxEntries: 250, condition: 'always', bankrollPct: 0.010, baseBetFactor: 1.0, galePct: 1.1, active: true }
 ];
 
 function makeState(def) {
