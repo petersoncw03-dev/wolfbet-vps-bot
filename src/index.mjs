@@ -64,9 +64,58 @@ async function main() {
   if (!storedStrategies || storedStrategies.length === 0) {
     storedStrategies = WOLFBET_PACK;
     store.saveStrategies(storedStrategies);
+  } else {
+    // Auto-merge any newly added default strategies from WOLFBET_PACK without overwriting existing user configs
+    const existingIds = new Set(storedStrategies.map(s => s.id));
+    let addedNew = false;
+    for (const def of WOLFBET_PACK) {
+      if (!existingIds.has(def.id)) {
+        storedStrategies.push({ ...def });
+        addedNew = true;
+      } else if (def.id === 'wb_100x_600r_250t') {
+        // Keep 100x Seca calibrated to 260t g1.05%
+        storedStrategies = storedStrategies.map(s => s.id === def.id ? { ...def, active: s.active !== false } : s);
+        addedNew = true;
+      }
+    }
+    if (addedNew) store.saveStrategies(storedStrategies);
   }
 
-  let sniper = config.mode === 'sniper' ? createSniperEngine(config.baseBet, storedStrategies, config.sniperBaseBet, (evt) => store.insertSniperEvent(evt)) : null;
+  const savedSniperMem = store.getSetting('sniper_memory');
+  let memSaveTimer = null;
+  let pendingSniperMem = null;
+  const flushSniperMem = () => {
+    if (memSaveTimer) {
+      clearTimeout(memSaveTimer);
+      memSaveTimer = null;
+    }
+    if (pendingSniperMem) {
+      store.setSetting('sniper_memory', pendingSniperMem);
+      pendingSniperMem = null;
+    }
+  };
+  const scheduleSniperMemSave = (mem) => {
+    pendingSniperMem = mem;
+    if (!memSaveTimer) {
+      memSaveTimer = setTimeout(flushSniperMem, 800);
+    }
+  };
+  process.on('SIGINT', flushSniperMem);
+  process.on('SIGTERM', flushSniperMem);
+
+  const makeSniper = () => {
+    const eng = createSniperEngine(
+      config.baseBet,
+      storedStrategies,
+      config.sniperBaseBet,
+      (evt) => store.insertSniperEvent(evt),
+      (mem) => scheduleSniperMemSave(mem)
+    );
+    if (savedSniperMem) eng.importMemory(savedSniperMem);
+    return eng;
+  };
+
+  let sniper = config.mode === 'sniper' ? makeSniper() : null;
 
   console.log('==============================================================');
   console.log(`🐺 WOLFBET VPS BOT v1.1.0`);
@@ -125,7 +174,7 @@ async function main() {
       } else if (action === 'update-config' && updates && typeof updates === 'object') {
         if (updates.mode === 'collect' || updates.mode === 'sniper') {
           config.mode = updates.mode;
-          sniper = config.mode === 'sniper' ? createSniperEngine(config.baseBet, storedStrategies, config.sniperBaseBet, (evt) => store.insertSniperEvent(evt)) : null;
+          sniper = config.mode === 'sniper' ? makeSniper() : null;
         }
         if (updates.currency) {
           config.currency = String(updates.currency).toLowerCase();

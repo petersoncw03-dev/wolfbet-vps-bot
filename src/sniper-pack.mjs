@@ -1,4 +1,4 @@
-// Pack Elite Wolfbet (11 estratégias: Pack 10 + 100x Seca V4-A)
+// Pack Elite Wolfbet (15 estratégias: Pack 10 original + 5 novas com memória individual por estratégia)
 export const WOLFBET_PACK = [
   { id: 'wb_12x_3x_10r_10t_p4_f10', name: '12x via 3x (10r/10t Pós-4L Fria10)', target: 12, triggerTarget: 3, betTarget: 12, threshold: 10, maxEntries: 10, condition: 'post_4_loss', zoneFilter: { window: 100, mult: 10, maxHits: 10 }, bankrollPct: 0.060, baseBetFactor: 1.0, galePct: 9.09, active: true },
   { id: 'wb_20x_45r_25t_p3_f10', name: '20x Exato (45r/25t Pós-3L Fria10)', target: 20, triggerTarget: 20, betTarget: 20, threshold: 45, maxEntries: 25, condition: 'post_3_loss', zoneFilter: { window: 100, mult: 10, maxHits: 10 }, bankrollPct: 0.025, baseBetFactor: 1.0, galePct: 5.26, active: true },
@@ -10,7 +10,11 @@ export const WOLFBET_PACK = [
   { id: 'wb_3x_10r_5t_p2_f8', name: '3x Exato (10r/5t Pós-2L Fria8)', target: 3, triggerTarget: 3, betTarget: 3, threshold: 10, maxEntries: 5, condition: 'post_2_loss', zoneFilter: { window: 100, mult: 10, maxHits: 8 }, bankrollPct: 0.100, baseBetFactor: 1.0, galePct: 50, active: true },
   { id: 'wb_3x_8r_3t_p4', name: '3x Exato (8r/3t Pós-4L)', target: 3, triggerTarget: 3, betTarget: 3, threshold: 8, maxEntries: 3, condition: 'post_4_loss', bankrollPct: 0.100, baseBetFactor: 1.0, galePct: 50, active: true },
   { id: 'wb_2x_9r_4t_p1', name: '2x Exato (9r/4t Pós-1L)', target: 2, triggerTarget: 2, betTarget: 2, threshold: 9, maxEntries: 4, condition: 'post_1_loss', bankrollPct: 0.100, baseBetFactor: 1.0, galePct: 100, active: true },
-  { id: 'wb_100x_600r_250t', name: '100x Seca (600r/250t g1.1%)', target: 100, triggerTarget: 100, betTarget: 100, threshold: 600, maxEntries: 250, condition: 'always', bankrollPct: 0.010, baseBetFactor: 1.0, galePct: 1.1, active: true }
+  { id: 'wb_100x_600r_250t', name: '100x Seca (600r/260t g1.05%)', target: 100, triggerTarget: 100, betTarget: 100, threshold: 600, maxEntries: 260, condition: 'always', bankrollPct: 0.010, baseBetFactor: 1.0, galePct: 1.05, active: true },
+  { id: 'wb_10x_40r_100c_5t_cont', name: '10x Contínuo (>=40r + 1.00x → 5t/50t g11.2%)', target: 10, triggerTarget: 10, betTarget: 10, threshold: 40, maxTriggerMult: 1.00, maxEntries: 5, maxTotalShots: 50, galeMode: 'continuous', condition: 'always', bankrollPct: 0.025, baseBetFactor: 1.0, galePct: 11.2, active: true },
+  { id: 'wb_20x_100r_101c_15t_cont', name: '20x Contínuo (>=100r + <=1.01x → 15t/95t g5.5%)', target: 20, triggerTarget: 20, betTarget: 20, threshold: 100, maxTriggerMult: 1.01, maxEntries: 15, maxTotalShots: 95, galeMode: 'continuous', condition: 'always', bankrollPct: 0.015, baseBetFactor: 1.0, galePct: 5.5, active: true },
+  { id: 'wb_30x_210r_90t', name: '30x Seca (210r/90t g3.50%)', target: 30, triggerTarget: 30, betTarget: 30, threshold: 210, maxEntries: 90, condition: 'always', bankrollPct: 0.018, baseBetFactor: 1.0, galePct: 3.50, active: true },
+  { id: 'wb_2x_11r_8t', name: '2x Seca (11r/8t g100%)', target: 2, triggerTarget: 2, betTarget: 2, threshold: 11, maxEntries: 8, condition: 'always', bankrollPct: 0.040, baseBetFactor: 1.0, galePct: 100, active: true }
 ];
 
 function makeState(def) {
@@ -19,12 +23,14 @@ function makeState(def) {
     trigDrought: 0,
     consecLoss: 0,
     ladder: 0,
+    contBet: 0,
+    contShots: 0,
     inVirtCycle: false,
     virtShots: 0
   };
 }
 
-export function createSniperEngine(initialBaseBet, initialStrategies, initialSniperBaseBet, onEvent) {
+export function createSniperEngine(initialBaseBet, initialStrategies, initialSniperBaseBet, onEvent, onMemoryChange) {
   let baseBet = Number(initialBaseBet) || 0.00000256;
   let sniperBaseBet = Number(initialSniperBaseBet) || 0.0005;
   let states = (Array.isArray(initialStrategies) && initialStrategies.length > 0 ? initialStrategies : WOLFBET_PACK).map(makeState);
@@ -56,8 +62,8 @@ export function createSniperEngine(initialBaseBet, initialStrategies, initialSni
   }
 
   function cmp2C(a, b) {
-    const betA = calcBaseForDef(a.def, liveBalance);
-    const betB = calcBaseForDef(b.def, liveBalance);
+    const betA = (a.def.galeMode === 'continuous' && a.contBet > 0) ? a.contBet : calcBaseForDef(a.def, liveBalance);
+    const betB = (b.def.galeMode === 'continuous' && b.contBet > 0) ? b.contBet : calcBaseForDef(b.def, liveBalance);
     const profA = (a.def.betTarget - 1) * betA;
     const profB = (b.def.betTarget - 1) * betB;
     if (Math.abs(profA - profB) > 1e-12) return profB - profA;
@@ -65,7 +71,44 @@ export function createSniperEngine(initialBaseBet, initialStrategies, initialSni
     return (b.trigDrought / Math.max(1, b.def.threshold)) - (a.trigDrought / Math.max(1, a.def.threshold));
   }
 
+  function exportMemoryObj() {
+    const mem = {};
+    for (const st of states) {
+      mem[st.def.id] = {
+        trigDrought: st.trigDrought,
+        consecLoss: st.consecLoss,
+        ladder: st.ladder,
+        contBet: st.contBet,
+        contShots: st.contShots
+      };
+    }
+    return mem;
+  }
+
+  function notifyMemory() {
+    if (typeof onMemoryChange === 'function') {
+      try { onMemoryChange(exportMemoryObj()); } catch {}
+    }
+  }
+
   return {
+    exportMemory() {
+      return exportMemoryObj();
+    },
+    importMemory(mem) {
+      if (!mem || typeof mem !== 'object') return;
+      for (const st of states) {
+        const m = mem[st.def.id];
+        if (!m || typeof m !== 'object') continue;
+        if (Number(m.trigDrought) >= 0) st.trigDrought = Number(m.trigDrought);
+        if (Number(m.consecLoss) >= 0) st.consecLoss = Number(m.consecLoss);
+        if (Number(m.ladder) >= 0) st.ladder = st.def.cycleLadder ? Number(m.ladder) : 0;
+        if (st.def.galeMode === 'continuous') {
+          if (Number(m.contBet) >= 0) st.contBet = Number(m.contBet);
+          if (Number(m.contShots) >= 0) st.contShots = Number(m.contShots);
+        }
+      }
+    },
     setBaseBet(b) {
       if (Number(b) > 0) baseBet = Number(b);
     },
@@ -84,6 +127,8 @@ export function createSniperEngine(initialBaseBet, initialStrategies, initialSni
           st.trigDrought = prev.trigDrought;
           st.consecLoss = prev.consecLoss;
           st.ladder = def.cycleLadder ? prev.ladder : 0;
+          st.contBet = def.galeMode === 'continuous' ? prev.contBet : 0;
+          st.contShots = def.galeMode === 'continuous' ? prev.contShots : 0;
         }
         return st;
       });
@@ -96,6 +141,7 @@ export function createSniperEngine(initialBaseBet, initialStrategies, initialSni
           activeSniper.st = stillActive;
         }
       }
+      notifyMemory();
     },
     getLiveSnapshot() {
       return {
@@ -106,8 +152,14 @@ export function createSniperEngine(initialBaseBet, initialStrategies, initialSni
               strategyId: activeSniper.st.def.id,
               strategyName: activeSniper.st.def.name,
               target: activeSniper.st.def.betTarget,
-              shot: activeSniper.shots + 1,
-              maxEntries: activeSniper.st.def.maxEntries,
+              shot: activeSniper.st.def.galeMode === 'continuous'
+                ? activeSniper.st.contShots + 1
+                : activeSniper.shots + 1,
+              maxEntries: activeSniper.st.def.galeMode === 'continuous'
+                ? (activeSniper.st.def.maxTotalShots || activeSniper.st.def.maxEntries)
+                : activeSniper.st.def.maxEntries,
+              batchShot: activeSniper.shots + 1,
+              batchMax: activeSniper.st.def.maxEntries,
               bet: activeSniper.bet
             }
           : null,
@@ -118,14 +170,23 @@ export function createSniperEngine(initialBaseBet, initialStrategies, initialSni
           trigDrought: s.trigDrought,
           threshold: s.def.threshold,
           consecLoss: s.consecLoss,
-          ladder: s.ladder
+          ladder: s.ladder,
+          galeMode: s.def.galeMode || 'reset',
+          contShots: s.contShots,
+          contBet: s.contBet,
+          maxTotalShots: s.def.maxTotalShots || s.def.maxEntries
         })),
         recentEvents: recentEvents.slice(0, 20)
       };
     },
     resetGales() {
-      for (const st of states) st.ladder = 0;
+      for (const st of states) {
+        st.ladder = 0;
+        st.contBet = 0;
+        st.contShots = 0;
+      }
       activeSniper = null;
+      notifyMemory();
     },
     enterRecovery() {
       recoveryMode = true;
@@ -155,10 +216,18 @@ export function createSniperEngine(initialBaseBet, initialStrategies, initialSni
     },
     onRoundResult(mult, currentBalance) {
       if (Number(currentBalance) > 0) liveBalance = Number(currentBalance);
+      let memoryDirty = false;
       if (activeSniper) {
         const st = activeSniper.st;
         const def = st.def;
+        const isCont = def.galeMode === 'continuous';
+        const totalCap = isCont ? (def.maxTotalShots || def.maxEntries) : def.maxEntries;
         activeSniper.shots++;
+        if (isCont) st.contShots++;
+        memoryDirty = true;
+
+        const displayShot = isCont ? st.contShots : activeSniper.shots;
+
         if (mult >= def.betTarget) {
           pushEvent({
             type: 'WIN',
@@ -166,39 +235,60 @@ export function createSniperEngine(initialBaseBet, initialStrategies, initialSni
             strategyName: def.name,
             target: def.betTarget,
             bet: activeSniper.bet,
-            shot: activeSniper.shots,
-            maxEntries: def.maxEntries,
+            shot: displayShot,
+            maxEntries: totalCap,
             mult
           });
           st.consecLoss = 0;
+          st.contBet = 0;
+          st.contShots = 0;
           if (def.cycleLadder) st.ladder = Math.max(0, st.ladder - (def.cycleLadder.winDropLevels || 1));
           activeSniper = null;
-        } else if (activeSniper.shots >= def.maxEntries) {
+        } else if (isCont ? st.contShots >= totalCap : activeSniper.shots >= def.maxEntries) {
           pushEvent({
             type: 'LOSS',
             strategyId: def.id,
             strategyName: def.name,
             target: def.betTarget,
             bet: activeSniper.bet,
-            shot: activeSniper.shots,
-            maxEntries: def.maxEntries,
+            shot: displayShot,
+            maxEntries: totalCap,
             mult
           });
           st.consecLoss++;
+          st.contBet = 0;
+          st.contShots = 0;
           if (def.cycleLadder) st.ladder = Math.min(def.cycleLadder.maxLevel || 4, st.ladder + 1);
           activeSniper = null;
         } else {
-          activeSniper.bet = activeSniper.bet * (1 + def.galePct / 100);
-          pushEvent({
-            type: 'GALE',
-            strategyId: def.id,
-            strategyName: def.name,
-            target: def.betTarget,
-            bet: activeSniper.bet,
-            shot: activeSniper.shots + 1,
-            maxEntries: def.maxEntries,
-            mult
-          });
+          const nextBet = Number((activeSniper.bet * (1 + def.galePct / 100)).toFixed(8));
+          if (isCont && activeSniper.shots >= def.maxEntries) {
+            // Fim do lote atual: guarda o próximo gale na memória individual desta estratégia e aguarda próxima procura
+            st.contBet = nextBet;
+            pushEvent({
+              type: 'HOLD',
+              strategyId: def.id,
+              strategyName: def.name,
+              target: def.betTarget,
+              bet: nextBet,
+              shot: st.contShots,
+              maxEntries: totalCap,
+              mult
+            });
+            activeSniper = null;
+          } else {
+            activeSniper.bet = nextBet;
+            pushEvent({
+              type: 'GALE',
+              strategyId: def.id,
+              strategyName: def.name,
+              target: def.betTarget,
+              bet: activeSniper.bet,
+              shot: displayShot + 1,
+              maxEntries: totalCap,
+              mult
+            });
+          }
         }
       }
 
@@ -221,6 +311,7 @@ export function createSniperEngine(initialBaseBet, initialStrategies, initialSni
               st.consecLoss = 0;
               st.inVirtCycle = false;
               st.virtShots = 0;
+              memoryDirty = true;
               if (recoveryMode) {
                 recoveryWins++;
                 if (recoveryWins >= 2) {
@@ -232,6 +323,7 @@ export function createSniperEngine(initialBaseBet, initialStrategies, initialSni
               st.consecLoss++;
               st.inVirtCycle = false;
               st.virtShots = 0;
+              memoryDirty = true;
               if (recoveryMode) recoveryWins = 0;
             }
           }
@@ -245,21 +337,26 @@ export function createSniperEngine(initialBaseBet, initialStrategies, initialSni
         for (const st of states) {
           const def = st.def;
           if (def.active === false) continue;
-          let ok = st.trigDrought >= def.threshold && st.trigDrought < def.threshold + def.maxEntries;
+          let ok = false;
+          if (def.maxTriggerMult !== undefined && def.maxTriggerMult !== null) {
+            ok = st.trigDrought >= def.threshold && mult <= Number(def.maxTriggerMult);
+          } else {
+            ok = st.trigDrought >= def.threshold && st.trigDrought < def.threshold + def.maxEntries;
+          }
           if (ok && def.zoneFilter && (recentMults.length < 100 || zCount100 > def.zoneFilter.maxHits)) ok = false;
           if (!ok) continue;
 
           const reqL = def.condition === 'post_1_loss' ? 1 : def.condition === 'post_2_loss' ? 2 : def.condition === 'post_3_loss' ? 3 : def.condition === 'post_4_loss' ? 4 : 0;
           if (st.consecLoss >= reqL) {
             if (recoveryMode) {
-              if (!st.inVirtCycle && st.trigDrought === def.threshold) {
+              if (!st.inVirtCycle && (def.maxTriggerMult !== undefined || st.trigDrought === def.threshold)) {
                 st.inVirtCycle = true;
                 st.virtShots = 0;
               }
             } else {
               ready.push(st);
             }
-          } else if (!st.inVirtCycle && st.trigDrought === def.threshold) {
+          } else if (!st.inVirtCycle && (def.maxTriggerMult !== undefined || st.trigDrought === def.threshold)) {
             st.inVirtCycle = true;
             st.virtShots = 0;
           }
@@ -268,24 +365,35 @@ export function createSniperEngine(initialBaseBet, initialStrategies, initialSni
         if (!recoveryMode && ready.length > 0) {
           ready.sort(cmp2C);
           const chosen = ready[0];
+          const isCont = chosen.def.galeMode === 'continuous';
+          const totalCap = isCont ? (chosen.def.maxTotalShots || chosen.def.maxEntries) : chosen.def.maxEntries;
           chosen.inVirtCycle = false;
           chosen.virtShots = 0;
-          let startBet = calcBaseForDef(chosen.def, liveBalance);
-          if (chosen.def.cycleLadder && chosen.ladder > 0) {
-            startBet = Number((startBet * Math.pow(1 + (chosen.def.cycleLadder.stepPct || 0.5), chosen.ladder)).toFixed(8));
+          let startBet;
+          if (isCont && chosen.contBet > 0) {
+            startBet = chosen.contBet;
+          } else {
+            if (isCont) chosen.contShots = 0;
+            startBet = calcBaseForDef(chosen.def, liveBalance);
+            if (chosen.def.cycleLadder && chosen.ladder > 0) {
+              startBet = Number((startBet * Math.pow(1 + (chosen.def.cycleLadder.stepPct || 0.5), chosen.ladder)).toFixed(8));
+            }
           }
           activeSniper = { st: chosen, shots: 0, bet: startBet };
+          memoryDirty = true;
           pushEvent({
             type: 'ARM',
             strategyId: chosen.def.id,
             strategyName: chosen.def.name,
             target: chosen.def.betTarget,
             bet: startBet,
-            shot: 1,
-            maxEntries: chosen.def.maxEntries
+            shot: isCont ? chosen.contShots + 1 : 1,
+            maxEntries: totalCap
           });
         }
       }
+
+      if (memoryDirty) notifyMemory();
     }
   };
 }

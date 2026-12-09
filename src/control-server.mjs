@@ -1,8 +1,45 @@
 import http from 'node:http';
-import zlib from 'node:zlib';
+import { Worker } from 'node:worker_threads';
 import { config } from './config.mjs';
 
 export function startControlServer({ store, getStatus, onControl }) {
+  // Pool de 2 Workers dedicados em núcleos separados (multi-vCPU) para JSON.stringify + Gzip pesados
+  const POOL_SIZE = 2;
+  const workers = [];
+  const pending = new Map();
+  let nextJobId = 1;
+  let rrIdx = 0;
+
+  function spawnWorker(idx) {
+    const w = new Worker(new URL('./serialize-worker.mjs', import.meta.url), { execArgv: [] });
+    w.on('message', (msg) => {
+      const job = pending.get(msg.id);
+      if (!job) return;
+      pending.delete(msg.id);
+      if (msg.ok) job.resolve(msg);
+      else job.reject(new Error(msg.error || 'Worker serialization error'));
+    });
+    w.on('error', (err) => {
+      console.error(`[Worker #${idx}] Erro:`, err.message);
+    });
+    workers[idx] = w;
+  }
+
+  for (let i = 0; i < POOL_SIZE; i++) spawnWorker(i);
+
+  function serializeOffThread(data, useGzip) {
+    return new Promise((resolve, reject) => {
+      const id = nextJobId++;
+      const w = workers[rrIdx % POOL_SIZE];
+      rrIdx++;
+      pending.set(id, { resolve, reject });
+      w.postMessage({ id, data, useGzip });
+    });
+  }
+
+  // Cache curto (3s) de respostas compactas por (limit, useGzip) para não recomprimir chamadas simultâneas
+  const compactRespCache = new Map();
+
   const server = http.createServer(async (req, res) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -18,83 +55,111 @@ export function startControlServer({ store, getStatus, onControl }) {
 
     if (url.pathname === '/health') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ ok: true }));
+      res.end('{"ok":true}');
       return;
     }
 
     const secret = req.headers['x-control-secret'] || url.searchParams.get('secret') || '';
     if (config.controlSecret && secret !== config.controlSecret) {
       res.writeHead(401, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ error: 'Unauthorized' }));
+      res.end('{"error":"Unauthorized"}');
       return;
     }
 
-    if (req.method === 'GET' && url.pathname === '/status') {
-      const limit = Math.min(1000, Math.max(1, Number(url.searchParams.get('limit') || '50')));
-      const status = getStatus();
-      const summary = store.getSummary();
-      const recent = store.getRecentRounds(limit);
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ ...status, summary, recent }));
-      return;
-    }
+    try {
+      if (req.method === 'GET' && url.pathname === '/status') {
+        const limit = Math.min(1000, Math.max(1, Number(url.searchParams.get('limit') || '50')));
+        const status = getStatus();
+        const summary = store.getSummary();
+        const recent = store.getRecentRounds(limit);
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ...status, summary, recent }));
+        return;
+      }
 
-    if (req.method === 'GET' && url.pathname === '/rounds') {
-      const isCompact = url.searchParams.get('compact') === '1';
-      const maxCap = isCompact ? 300000 : 10000;
-      const limit = Math.min(maxCap, Math.max(1, Number(url.searchParams.get('limit') || '2000')));
-      if (isCompact) {
-        const payload = JSON.stringify(store.getCompactRounds(limit));
-        const ae = String(req.headers['accept-encoding'] || '');
-        if (ae.includes('gzip')) {
-          const gz = zlib.gzipSync(payload);
-          res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip' });
-          res.end(gz);
-        } else {
+      if (req.method === 'GET' && url.pathname === '/rounds') {
+        const isCompact = url.searchParams.get('compact') === '1';
+        const maxCap = isCompact ? 300000 : 10000;
+        const limit = Math.min(maxCap, Math.max(1, Number(url.searchParams.get('limit') || '2000')));
+
+        if (isCompact) {
+          const useGzip = String(req.headers['accept-encoding'] || '').includes('gzip');
+          const cacheKey = `${limit}:${useGzip ? 1 : 0}`;
+          const now = Date.now();
+          const cached = compactRespCache.get(cacheKey);
+          if (cached && now - cached.ts < 3000) {
+            const headers = { 'Content-Type': 'application/json' };
+            if (cached.gzipped) headers['Content-Encoding'] = 'gzip';
+            res.writeHead(200, headers);
+            res.end(cached.buf);
+            return;
+          }
+
+          const compactData = store.getCompactRounds(limit);
+          const { ab, gzipped } = await serializeOffThread(compactData, useGzip);
+          const safeBuf = Buffer.from(ab);
+          compactRespCache.set(cacheKey, { ts: Date.now(), buf: safeBuf, gzipped });
+          if (compactRespCache.size > 12) {
+            const firstKey = compactRespCache.keys().next().value;
+            compactRespCache.delete(firstKey);
+          }
+
+          const headers = { 'Content-Type': 'application/json' };
+          if (gzipped) headers['Content-Encoding'] = 'gzip';
+          res.writeHead(200, headers);
+          res.end(safeBuf);
+          return;
+        }
+
+        const rows = store.getRecentRounds(limit);
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ rounds: rows }));
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/export') {
+        const rows = store.getAllRoundsForExport();
+        const useGzip = String(req.headers['accept-encoding'] || '').includes('gzip');
+        const { ab, gzipped } = await serializeOffThread(rows, useGzip);
+        const headers = {
+          'Content-Type': 'application/json',
+          'Content-Disposition': 'attachment; filename="wolfbet_rounds.json"'
+        };
+        if (gzipped) headers['Content-Encoding'] = 'gzip';
+        res.writeHead(200, headers);
+        res.end(Buffer.from(ab));
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/control') {
+        let body = '';
+        for await (const chunk of req) body += chunk;
+        try {
+          const payload = body ? JSON.parse(body) : {};
+          const result = await onControl(payload);
           res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(payload);
+          res.end(JSON.stringify({ ok: true, ...result }));
+        } catch (err) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: err.message }));
         }
         return;
       }
-      const rows = store.getRecentRounds(limit);
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ rounds: rows }));
-      return;
-    }
 
-    if (req.method === 'GET' && url.pathname === '/export') {
-      const rows = store.getAllRoundsForExport();
-      res.writeHead(200, {
-        'Content-Type': 'application/json',
-        'Content-Disposition': 'attachment; filename="wolfbet_rounds.json"'
-      });
-      res.end(JSON.stringify(rows));
-      return;
-    }
-
-    if (req.method === 'POST' && url.pathname === '/control') {
-      let body = '';
-      for await (const chunk of req) body += chunk;
-      try {
-        const payload = body ? JSON.parse(body) : {};
-        const result = await onControl(payload);
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ ok: true, ...result }));
-      } catch (err) {
-        res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      res.end('{"error":"Not found"}');
+    } catch (err) {
+      console.error('[Control API] Erro interno:', err.message);
+      if (!res.headersSent) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ error: err.message }));
       }
-      return;
     }
-
-    res.writeHead(404, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ error: 'Not found' }));
   });
 
   server.listen(config.controlPort, '0.0.0.0', () => {
-    console.log(`[Control API] 🌐 Painel HTTP ativo na porta ${config.controlPort}`);
+    console.log(`[Control API] 🌐 Painel HTTP multi-thread (${POOL_SIZE} workers) ativo na porta ${config.controlPort}`);
   });
 
   return server;
 }
-
