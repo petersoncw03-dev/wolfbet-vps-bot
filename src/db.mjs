@@ -3,8 +3,12 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 const MAX_COMPACT_CACHE = 300000;
+const MAX_ACTIVE_DB_ROUNDS = 350000;
+const TRIM_BATCH_SIZE = 8000;
+const MAX_EXPORT_ROUNDS = 300000;
 const MAX_RECENT_CACHE = 1000;
 const MAX_EVENTS_CACHE = 500;
+const MAX_DB_EVENTS = 5000;
 
 export function openDatabase(dbPath) {
   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
@@ -58,6 +62,7 @@ export function openDatabase(dbPath) {
 
   const summaryInitStmt = db.prepare(`
     SELECT
+      MAX(rowid) AS max_rowid,
       COUNT(*) AS total,
       MIN(ts) AS min_ts,
       MAX(ts) AS max_ts,
@@ -72,11 +77,46 @@ export function openDatabase(dbPath) {
     FROM rounds
   `);
 
+  const summaryDeltaStmt = db.prepare(`
+    SELECT
+      MAX(rowid) AS max_rowid,
+      COUNT(*) AS total,
+      MIN(ts) AS min_ts,
+      MAX(ts) AS max_ts,
+      SUM(CASE WHEN result_value < 1.01 THEN 1 ELSE 0 END) AS lt_101,
+      SUM(CASE WHEN result_value >= 2 THEN 1 ELSE 0 END) AS gte_2,
+      SUM(CASE WHEN result_value >= 5 THEN 1 ELSE 0 END) AS gte_5,
+      SUM(CASE WHEN result_value >= 10 THEN 1 ELSE 0 END) AS gte_10,
+      SUM(CASE WHEN result_value >= 20 THEN 1 ELSE 0 END) AS gte_20,
+      SUM(CASE WHEN result_value >= 50 THEN 1 ELSE 0 END) AS gte_50,
+      SUM(CASE WHEN result_value >= 100 THEN 1 ELSE 0 END) AS gte_100,
+      SUM(profit) AS net_profit
+    FROM rounds
+    WHERE rowid > ?
+  `);
+
+  const activeCountStmt = db.prepare(`SELECT COUNT(*) AS c FROM rounds`);
+  const trimOldRoundsStmt = db.prepare(`
+    DELETE FROM rounds
+    WHERE rowid IN (
+      SELECT rowid FROM rounds ORDER BY ts ASC LIMIT ?
+    )
+  `);
+  const trimOldEventsStmt = db.prepare(`
+    DELETE FROM sniper_events
+    WHERE id <= (
+      SELECT COALESCE(MAX(id), 0) - ? FROM sniper_events
+    )
+  `);
+
   const recentQueryStmt = db.prepare(
     `SELECT id, result_value AS multiplier, target, amount, profit, state, ts, created_at FROM rounds ORDER BY ts DESC LIMIT ?`
   );
   const compactQueryStmt = db.prepare(
     `SELECT result_value AS m, profit AS p FROM rounds ORDER BY ts DESC LIMIT ?`
+  );
+  const exportQueryStmt = db.prepare(
+    `SELECT id, result_value AS multiplier, target, amount, profit, state, ts AS timestamp, created_at FROM rounds ORDER BY ts DESC LIMIT ?`
   );
   const insertEventStmt = db.prepare(`
     INSERT INTO sniper_events (ts, type, strategy_id, strategy_name, target, bet, shot, max_entries, mult)
@@ -91,21 +131,80 @@ export function openDatabase(dbPath) {
   const getSettingStmt = db.prepare(`SELECT value FROM settings WHERE key = ?`);
   const setSettingStmt = db.prepare(`INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`);
 
-  // 1. Initialize O(1) in-memory summary ONCE on startup (eliminates 700k-row table scan every 2s!)
-  const initSum = summaryInitStmt.get() || {};
-  const cachedSummary = {
-    total: Number(initSum.total || 0),
-    min_ts: initSum.min_ts !== null && initSum.min_ts !== undefined ? Number(initSum.min_ts) : null,
-    max_ts: initSum.max_ts !== null && initSum.max_ts !== undefined ? Number(initSum.max_ts) : null,
-    lt_101: Number(initSum.lt_101 || 0),
-    gte_2: Number(initSum.gte_2 || 0),
-    gte_5: Number(initSum.gte_5 || 0),
-    gte_10: Number(initSum.gte_10 || 0),
-    gte_20: Number(initSum.gte_20 || 0),
-    gte_50: Number(initSum.gte_50 || 0),
-    gte_100: Number(initSum.gte_100 || 0),
-    net_profit: Number(initSum.net_profit || 0)
-  };
+  // 1. Boot O(1): carrega cached_summary salvo em settings e soma apenas o delta (rowid > last_rowid)
+  let savedSummary = null;
+  try {
+    const row = getSettingStmt.get('cached_summary');
+    if (row && row.value) savedSummary = JSON.parse(row.value);
+  } catch {}
+
+  let cachedSummary;
+  let lastSummaryRowid = 0;
+
+  if (savedSummary && typeof savedSummary.total === 'number' && typeof savedSummary.last_rowid === 'number') {
+    const delta = summaryDeltaStmt.get(savedSummary.last_rowid) || {};
+    const dTotal = Number(delta.total || 0);
+    lastSummaryRowid = delta.max_rowid ? Number(delta.max_rowid) : Number(savedSummary.last_rowid);
+    cachedSummary = {
+      total: Number(savedSummary.total) + dTotal,
+      min_ts: savedSummary.min_ts ?? (delta.min_ts !== null && delta.min_ts !== undefined ? Number(delta.min_ts) : null),
+      max_ts: delta.max_ts !== null && delta.max_ts !== undefined ? Number(delta.max_ts) : (savedSummary.max_ts ?? null),
+      lt_101: Number(savedSummary.lt_101 || 0) + Number(delta.lt_101 || 0),
+      gte_2: Number(savedSummary.gte_2 || 0) + Number(delta.gte_2 || 0),
+      gte_5: Number(savedSummary.gte_5 || 0) + Number(delta.gte_5 || 0),
+      gte_10: Number(savedSummary.gte_10 || 0) + Number(delta.gte_10 || 0),
+      gte_20: Number(savedSummary.gte_20 || 0) + Number(delta.gte_20 || 0),
+      gte_50: Number(savedSummary.gte_50 || 0) + Number(delta.gte_50 || 0),
+      gte_100: Number(savedSummary.gte_100 || 0) + Number(delta.gte_100 || 0),
+      net_profit: Number(savedSummary.net_profit || 0) + Number(delta.net_profit || 0)
+    };
+  } else {
+    const initSum = summaryInitStmt.get() || {};
+    lastSummaryRowid = Number(initSum.max_rowid || 0);
+    cachedSummary = {
+      total: Number(initSum.total || 0),
+      min_ts: initSum.min_ts !== null && initSum.min_ts !== undefined ? Number(initSum.min_ts) : null,
+      max_ts: initSum.max_ts !== null && initSum.max_ts !== undefined ? Number(initSum.max_ts) : null,
+      lt_101: Number(initSum.lt_101 || 0),
+      gte_2: Number(initSum.gte_2 || 0),
+      gte_5: Number(initSum.gte_5 || 0),
+      gte_10: Number(initSum.gte_10 || 0),
+      gte_20: Number(initSum.gte_20 || 0),
+      gte_50: Number(initSum.gte_50 || 0),
+      gte_100: Number(initSum.gte_100 || 0),
+      net_profit: Number(initSum.net_profit || 0)
+    };
+  }
+
+  function flushSummary() {
+    try {
+      setSettingStmt.run('cached_summary', JSON.stringify({ ...cachedSummary, last_rowid: lastSummaryRowid }));
+    } catch {}
+  }
+  flushSummary();
+
+  let activeDbRows = Number((activeCountStmt.get() || {}).c || 0);
+  let insertsSinceFlush = 0;
+  let trimCycles = 0;
+
+  // Retenção incremental não-bloqueante: drena tabelas gigantes em lotes curtos (~20ms) até estabilizar em 350k linhas
+  const trimTimer = setInterval(() => {
+    try {
+      if (activeDbRows > MAX_ACTIVE_DB_ROUNDS + 5000) {
+        const toDelete = Math.min(TRIM_BATCH_SIZE, activeDbRows - MAX_ACTIVE_DB_ROUNDS);
+        const info = trimOldRoundsStmt.run(toDelete);
+        const removed = Number(info?.changes || 0);
+        activeDbRows = Math.max(0, activeDbRows - removed);
+        trimCycles++;
+        if (trimCycles % 10 === 0) {
+          db.exec('PRAGMA wal_checkpoint(PASSIVE);');
+        }
+      }
+    } catch (err) {
+      console.error('[SQLite Trim] Aviso:', err?.message || err);
+    }
+  }, 4000);
+  if (typeof trimTimer.unref === 'function') trimTimer.unref();
 
   // 2. Initialize in-memory recent rounds (DESC order, index 0 = newest)
   let recentCache = recentQueryStmt.all(MAX_RECENT_CACHE);
@@ -186,9 +285,19 @@ export function openDatabase(dbPath) {
         Number(r.ts)
       );
       if (info && info.changes > 0) {
+        if (info.lastInsertRowid !== undefined) {
+          lastSummaryRowid = Number(info.lastInsertRowid);
+        }
+        activeDbRows += 1;
         applyRoundToRam({ ...r, created_at: createdAt });
+        insertsSinceFlush += 1;
+        if (insertsSinceFlush >= 200) {
+          insertsSinceFlush = 0;
+          flushSummary();
+        }
       }
     },
+    flushSummary,
     insertMany(list) {
       db.exec('BEGIN');
       try {
@@ -235,8 +344,10 @@ export function openDatabase(dbPath) {
       }
       return { mults, profits };
     },
-    getAllRoundsForExport() {
-      return db.prepare(`SELECT id, result_value AS multiplier, target, amount, profit, state, ts AS timestamp, created_at FROM rounds ORDER BY ts ASC`).all();
+    getAllRoundsForExport(limit = MAX_EXPORT_ROUNDS) {
+      const safeLimit = Math.min(MAX_EXPORT_ROUNDS, Math.max(1, Number(limit) || MAX_EXPORT_ROUNDS));
+      const rowsDesc = exportQueryStmt.all(safeLimit);
+      return rowsDesc.reverse();
     },
     exportJson(outPath) {
       const rows = this.getAllRoundsForExport();
@@ -295,6 +406,9 @@ export function openDatabase(dbPath) {
       );
       eventsCache.unshift(item);
       if (eventsCache.length > MAX_EVENTS_CACHE) eventsCache.length = MAX_EVENTS_CACHE;
+      if (Math.random() < 0.02) {
+        try { trimOldEventsStmt.run(MAX_DB_EVENTS); } catch {}
+      }
     },
     getSniperEvents(limit = 50) {
       if (limit <= eventsCache.length) {

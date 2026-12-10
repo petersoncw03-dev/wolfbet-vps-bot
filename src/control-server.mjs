@@ -37,6 +37,21 @@ export function startControlServer({ store, getStatus, onControl }) {
     });
   }
 
+  function serializeCompactOffThread(mults, profits, useGzip) {
+    return new Promise((resolve, reject) => {
+      const id = nextJobId++;
+      const w = workers[rrIdx % POOL_SIZE];
+      rrIdx++;
+      pending.set(id, { resolve, reject });
+      const mArr = Float64Array.from(mults);
+      const pArr = Float64Array.from(profits);
+      w.postMessage(
+        { id, compactBuffers: { multsAb: mArr.buffer, profitsAb: pArr.buffer }, useGzip },
+        [mArr.buffer, pArr.buffer]
+      );
+    });
+  }
+
   // Cache curto (3s) de respostas compactas por (limit, useGzip) para não recomprimir chamadas simultâneas
   const compactRespCache = new Map();
 
@@ -87,7 +102,7 @@ export function startControlServer({ store, getStatus, onControl }) {
           const cacheKey = `${limit}:${useGzip ? 1 : 0}`;
           const now = Date.now();
           const cached = compactRespCache.get(cacheKey);
-          if (cached && now - cached.ts < 3000) {
+          if (cached && now - cached.ts < 5000) {
             const headers = { 'Content-Type': 'application/json' };
             if (cached.gzipped) headers['Content-Encoding'] = 'gzip';
             res.writeHead(200, headers);
@@ -96,7 +111,7 @@ export function startControlServer({ store, getStatus, onControl }) {
           }
 
           const compactData = store.getCompactRounds(limit);
-          const { ab, gzipped } = await serializeOffThread(compactData, useGzip);
+          const { ab, gzipped } = await serializeCompactOffThread(compactData.mults, compactData.profits, useGzip);
           const safeBuf = Buffer.from(ab);
           compactRespCache.set(cacheKey, { ts: Date.now(), buf: safeBuf, gzipped });
           if (compactRespCache.size > 12) {

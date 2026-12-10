@@ -100,8 +100,12 @@ async function main() {
       memSaveTimer = setTimeout(flushSniperMem, 800);
     }
   };
-  process.on('SIGINT', flushSniperMem);
-  process.on('SIGTERM', flushSniperMem);
+  const flushAllState = () => {
+    flushSniperMem();
+    store.flushSummary();
+  };
+  process.on('SIGINT', flushAllState);
+  process.on('SIGTERM', flushAllState);
 
   const makeSniper = () => {
     const eng = createSniperEngine(
@@ -325,6 +329,7 @@ async function main() {
     }
   }
 
+  store.flushSummary();
   console.log(`[Bot] Encerrado com segurança. Total salvo no SQLite: ${store.getCount()} rodadas.`);
 }
 

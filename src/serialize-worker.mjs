@@ -4,9 +4,16 @@ import zlib from 'node:zlib';
 
 const gzipAsync = promisify(zlib.gzip);
 
-parentPort.on('message', async ({ id, data, useGzip }) => {
+parentPort.on('message', async ({ id, data, compactBuffers, useGzip }) => {
   try {
-    const json = JSON.stringify(data);
+    let json;
+    if (compactBuffers && compactBuffers.multsAb && compactBuffers.profitsAb) {
+      const m = new Float64Array(compactBuffers.multsAb);
+      const p = new Float64Array(compactBuffers.profitsAb);
+      json = `{"mults":[${m.join(',')}],"profits":[${p.join(',')}]}`;
+    } else {
+      json = JSON.stringify(data);
+    }
     if (useGzip) {
       const gz = await gzipAsync(Buffer.from(json), { level: zlib.constants.Z_BEST_SPEED });
       // Copy into dedicated ArrayBuffer so zero-copy transfer works for any payload size
