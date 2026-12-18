@@ -72,8 +72,8 @@ async function main() {
       if (!existingIds.has(def.id)) {
         storedStrategies.push({ ...def });
         addedNew = true;
-      } else if (def.id === 'wb_100x_600r_250t') {
-        // Keep 100x Seca calibrated to 260t g1.05%
+      } else if (def.id === 'wb_100x_600r_250t' || def.id === 'wb_8x_3x_22r_8t_all' || def.id === 'wb_30x_210r_90t' || def.id === 'wb_2x_11r_8t') {
+        // Auto-sync calibrated strategy parameters while preserving active toggle
         storedStrategies = storedStrategies.map(s => s.id === def.id ? { ...def, active: s.active !== false } : s);
         addedNew = true;
       }
