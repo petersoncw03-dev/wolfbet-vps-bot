@@ -3,6 +3,7 @@ import { config } from './config.mjs';
 import { openDatabase } from './db.mjs';
 import { getCurrencyBalance, placeLimboBet, placeDiceBet, refreshServerSeed, rateState } from './api.mjs';
 import { createSniperEngine, WOLFBET_PACK } from './sniper-pack.mjs';
+import { createDiceSniperEngine, WOLFBET_DICE_PACK } from './dice-sniper-pack.mjs';
 import { startControlServer } from './control-server.mjs';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -91,8 +92,26 @@ async function main() {
     if (addedNew) limboStore.saveStrategies(limboStrategies);
   }
 
-  // Inicializa estratégias do Dice (começa vazio [], sem estratégias, apenas coletando dados)
-  let diceStrategies = diceStore.getStrategies() || [];
+  // Inicializa estratégias do Dice (Pack 10 Dual-Side validado nas 22k rodadas reais)
+  let diceStrategies = diceStore.getStrategies();
+  const dicePackFirstInstall = !diceStrategies || diceStrategies.length === 0;
+  if (dicePackFirstInstall) {
+    diceStrategies = WOLFBET_DICE_PACK.map(s => ({ ...s }));
+    diceStore.saveStrategies(diceStrategies);
+    // Na primeira instalação do Pack Dice, ativa automaticamente o modo Sniper do Dice!
+    diceCfg.mode = 'sniper';
+    diceStore.setSetting('runtime_config', { ...diceCfg });
+  } else {
+    const existingDiceIds = new Set(diceStrategies.map(s => s.id));
+    let addedDice = false;
+    for (const def of WOLFBET_DICE_PACK) {
+      if (!existingDiceIds.has(def.id)) {
+        diceStrategies.push({ ...def });
+        addedDice = true;
+      }
+    }
+    if (addedDice) diceStore.saveStrategies(diceStrategies);
+  }
 
   function makeMemSaver(store) {
     let timer = null;
@@ -142,14 +161,22 @@ async function main() {
   const makeDiceSniper = () => {
     if (!diceStrategies || diceStrategies.length === 0) return null;
     const saved = diceStore.getSetting('sniper_memory');
-    const eng = createSniperEngine(
+    const eng = createDiceSniperEngine(
       diceCfg.baseBet,
       diceStrategies,
       diceCfg.sniperBaseBet,
       (evt) => diceStore.insertSniperEvent(evt),
       (mem) => diceMemSaver.schedule(mem)
     );
-    if (saved) eng.importMemory(saved);
+    if (saved) {
+      eng.importMemory(saved);
+    } else {
+      // Aquece os contadores de seca com as últimas 1.000 rodadas reais do Dice sem armar gales antigos
+      const recDesc = diceStore.getRecentRounds(1000);
+      if (Array.isArray(recDesc) && recDesc.length > 0) {
+        eng.warmupFromHistory([...recDesc].reverse());
+      }
+    }
     return eng;
   };
 
@@ -459,21 +486,21 @@ async function main() {
         balance += profit;
       }
 
-      if (roundGame === 'limbo' && roundSniper) {
+      if (roundSniper) {
         const wasRecovery = roundSniper.isInRecovery();
         roundSniper.onRoundResult(rawVal, balance);
         if (wasRecovery && !roundSniper.isInRecovery()) {
           sessionStartBal = balance;
-          console.log(`[Sniper ✅] Sistema melhorou (2 Greens virtuais)! Retomando Snipers a partir de ${balance}`);
+          console.log(`[Sniper ✅][${roundGame.toUpperCase()}] Sistema melhorou (2 Greens)! Retomando Snipers a partir de ${balance}`);
         }
 
         const diff = balance - sessionStartBal;
         if (roundCfg.stopWinAmount > 0 && diff >= roundCfg.stopWinAmount) {
-          console.log(`[Stop Win 🏆] Meta +${diff.toFixed(8)} atingida! Resetando Gales e reiniciando ciclo.`);
+          console.log(`[Stop Win 🏆][${roundGame.toUpperCase()}] Meta +${diff.toFixed(8)} atingida! Resetando Gales e reiniciando ciclo.`);
           roundSniper.resetGales();
           sessionStartBal = balance;
         } else if (!roundSniper.isInRecovery() && roundCfg.stopLossAmount > 0 && diff <= -roundCfg.stopLossAmount) {
-          console.warn(`[Stop Loss 🛡️] Queda ${diff.toFixed(8)}! Entrando em modo espera (${roundCfg.baseBet}) até 2 Greens virtuais.`);
+          console.warn(`[Stop Loss 🛡️][${roundGame.toUpperCase()}] Queda ${diff.toFixed(8)}! Entrando em modo espera (${roundCfg.baseBet}) até 2 Greens.`);
           roundSniper.enterRecovery();
         }
       }
