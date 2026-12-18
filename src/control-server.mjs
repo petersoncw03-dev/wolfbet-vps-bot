@@ -2,7 +2,16 @@ import http from 'node:http';
 import { Worker } from 'node:worker_threads';
 import { config } from './config.mjs';
 
-export function startControlServer({ store, getStatus, onControl }) {
+export function startControlServer({ store, getStore, getActiveGame, getStatus, onControl }) {
+  function resolveStore(gameParam) {
+    if (typeof getStore === 'function') return getStore(gameParam);
+    return store;
+  }
+  function resolveGameKey(gameParam) {
+    if (gameParam === 'dice' || gameParam === 'limbo') return gameParam;
+    if (typeof getActiveGame === 'function') return getActiveGame();
+    return 'limbo';
+  }
   // Pool de 2 Workers dedicados em núcleos separados (multi-vCPU) para JSON.stringify + Gzip pesados
   const POOL_SIZE = 2;
   const workers = [];
@@ -82,11 +91,15 @@ export function startControlServer({ store, getStatus, onControl }) {
     }
 
     try {
+      const gameParam = url.searchParams.get('game');
+      const activeStore = resolveStore(gameParam);
+      const gameKey = resolveGameKey(gameParam);
+
       if (req.method === 'GET' && url.pathname === '/status') {
         const limit = Math.min(1000, Math.max(1, Number(url.searchParams.get('limit') || '50')));
         const status = getStatus();
-        const summary = store.getSummary();
-        const recent = store.getRecentRounds(limit);
+        const summary = activeStore.getSummary();
+        const recent = activeStore.getRecentRounds(limit);
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ...status, summary, recent }));
         return;
@@ -99,7 +112,7 @@ export function startControlServer({ store, getStatus, onControl }) {
 
         if (isCompact) {
           const useGzip = String(req.headers['accept-encoding'] || '').includes('gzip');
-          const cacheKey = `${limit}:${useGzip ? 1 : 0}`;
+          const cacheKey = `${gameKey}:${limit}:${useGzip ? 1 : 0}`;
           const now = Date.now();
           const cached = compactRespCache.get(cacheKey);
           if (cached && now - cached.ts < 5000) {
@@ -110,11 +123,11 @@ export function startControlServer({ store, getStatus, onControl }) {
             return;
           }
 
-          const compactData = store.getCompactRounds(limit);
+          const compactData = activeStore.getCompactRounds(limit);
           const { ab, gzipped } = await serializeCompactOffThread(compactData.mults, compactData.profits, useGzip);
           const safeBuf = Buffer.from(ab);
           compactRespCache.set(cacheKey, { ts: Date.now(), buf: safeBuf, gzipped });
-          if (compactRespCache.size > 12) {
+          if (compactRespCache.size > 16) {
             const firstKey = compactRespCache.keys().next().value;
             compactRespCache.delete(firstKey);
           }
@@ -126,19 +139,19 @@ export function startControlServer({ store, getStatus, onControl }) {
           return;
         }
 
-        const rows = store.getRecentRounds(limit);
+        const rows = activeStore.getRecentRounds(limit);
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ rounds: rows }));
         return;
       }
 
       if (req.method === 'GET' && url.pathname === '/export') {
-        const rows = store.getAllRoundsForExport();
+        const rows = activeStore.getAllRoundsForExport();
         const useGzip = String(req.headers['accept-encoding'] || '').includes('gzip');
         const { ab, gzipped } = await serializeOffThread(rows, useGzip);
         const headers = {
           'Content-Type': 'application/json',
-          'Content-Disposition': 'attachment; filename="wolfbet_rounds.json"'
+          'Content-Disposition': `attachment; filename="wolfbet_${gameKey}_rounds.json"`
         };
         if (gzipped) headers['Content-Encoding'] = 'gzip';
         res.writeHead(200, headers);

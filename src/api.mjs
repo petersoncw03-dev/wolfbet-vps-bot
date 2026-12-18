@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { config } from './config.mjs';
 
 const BASE_URL = 'https://wolfbet.com/api/v1';
@@ -59,7 +60,13 @@ async function request(method, path, body = null, attempt = 1) {
     const data = await res.json();
     clearTimeout(timer);
     if (!res.ok) {
-      throw new Error(`HTTP ${res.status}: ${JSON.stringify(data)}`);
+      const errStr = JSON.stringify(data);
+      if (res.status === 400 && errStr.toLowerCase().includes('max nonce') && path === '/bet/place' && attempt <= 2) {
+        console.warn('[API 🌱] Max nonce atingido na Wolfbet! Rotacionando Server/Client Seed automaticamente...');
+        await refreshServerSeed();
+        return request(method, path, body, attempt + 1);
+      }
+      throw new Error(`HTTP ${res.status}: ${errStr}`);
     }
 
     // Proteção preventiva quando faltar muito pouco do rate limit por minuto
@@ -94,6 +101,33 @@ export async function getCurrencyBalance(currency = config.currency) {
   return found ? Number(found.amount) : 0;
 }
 
+export async function refreshServerSeed() {
+  const newClientSeed = `apex_${crypto.randomBytes(8).toString('hex')}`;
+  let rotated = false;
+  // 1. Tenta rotacionar Server Seed (GET /game/seed/refresh ou POST /game/seed/refresh)
+  for (const [m, p] of [['GET', '/game/seed/refresh'], ['POST', '/game/seed/refresh'], ['GET', '/game/server-seed']]) {
+    try {
+      await request(m, p);
+      rotated = true;
+      console.log(`[API 🌱] Server Seed rotacionada com sucesso via ${m} ${p}!`);
+      break;
+    } catch (e) {
+      // continua tentando próximo endpoint conhecido da Wolfbet
+    }
+  }
+  // 2. Tenta rotacionar Client Seed (POST /user/seed/refresh) que também zera o nonce na Wolfbet
+  try {
+    await request('POST', '/user/seed/refresh', { client_seed: newClientSeed });
+    rotated = true;
+    console.log(`[API 🌱] Client Seed atualizada (${newClientSeed}) e nonce zerado!`);
+  } catch (e) {}
+
+  if (!rotated) {
+    console.warn('[API 🌱] Não foi possível rotacionar a seed via API automaticamente. Troque em https://wolfbet.com/provably-fair?tab=session');
+  }
+  return { rotated, clientSeed: newClientSeed };
+}
+
 export async function placeLimboBet(amount, multiplier, currency = config.currency) {
   const reqMult = Math.max(1.0102, Number(multiplier));
   const winChance = Math.min(98, Math.max(0.01, Number((99 / reqMult).toFixed(2))));
@@ -105,6 +139,26 @@ export async function placeLimboBet(amount, multiplier, currency = config.curren
     rule: 'under',
     multiplier: String(exactMult),
     bet_value: String(winChance)
+  };
+  return request('POST', '/bet/place', payload);
+}
+
+export async function placeDiceBet(amount, multiplier = 1.0102, rule = 'under', currency = config.currency) {
+  const reqMult = Math.max(1.0102, Number(multiplier));
+  const winChance = Math.min(98, Math.max(0.01, Number((99 / reqMult).toFixed(2))));
+  const exactMult = Number((99 / winChance).toFixed(4));
+  const cleanRule = String(rule || 'under').toLowerCase() === 'over' ? 'over' : 'under';
+  const betValue = cleanRule === 'under'
+    ? winChance
+    : Number((99.99 - winChance).toFixed(2));
+
+  const payload = {
+    game: 'dice',
+    currency: currency.toLowerCase(),
+    amount: Number(amount).toFixed(8),
+    rule: cleanRule,
+    multiplier: String(exactMult),
+    bet_value: String(betValue)
   };
   return request('POST', '/bet/place', payload);
 }
