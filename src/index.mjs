@@ -92,26 +92,26 @@ async function main() {
     if (addedNew) limboStore.saveStrategies(limboStrategies);
   }
 
-  // Inicializa estratégias do Dice (v2: Opção A 5x Soro Híbrido ativa + Pack v1.0 mantido como backup OFF)
+  // Inicializa estratégias do Dice (v3: Opção 3 com 6 Sombras Internas + Stop Loss Reset ATIVAS + 10 backups OFF)
   let diceStrategies = diceStore.getStrategies();
   const savedDiceVersion = diceStore.getSetting('dice_pack_version');
   if (!diceStrategies || diceStrategies.length === 0 || savedDiceVersion !== DICE_PACK_VERSION) {
-    // Monta a Opção A ativa no topo + mantém todas as anteriores salvas como backup (active: false)
+    // Substitui a Opção A anterior (dc_5x_hibrido_pd1) pelas 6 Sombras da Opção 3 e preserva todas as backups (OFF)
     const canonicalIds = new Set(WOLFBET_DICE_PACK.map(s => s.id));
     const customExtras = Array.isArray(diceStrategies)
-      ? diceStrategies.filter(s => !canonicalIds.has(s.id)).map(s => ({ ...s, active: false }))
+      ? diceStrategies.filter(s => !canonicalIds.has(s.id) && s.id !== 'dc_5x_hibrido_pd1').map(s => ({ ...s, active: false }))
       : [];
     diceStrategies = [
       ...WOLFBET_DICE_PACK.map(s => ({ ...s })),
       ...customExtras
     ];
     diceStore.saveStrategies(diceStrategies);
-    // Limpa memória de gales das estratégias antigas desativadas para reaquecer secas limpas com as últimas 1.000 rodadas
+    // Zera qualquer memória antiga travada para começar 100% limpo com as 6 Sombras Internas
     diceStore.setSetting('sniper_memory', null);
     diceStore.setSetting('dice_pack_version', DICE_PACK_VERSION);
     diceCfg.mode = 'sniper';
     diceStore.setSetting('runtime_config', { ...diceCfg });
-    console.log(`[Dice Pack] 🚀 Migrado para ${DICE_PACK_VERSION}: Opção A Híbrida ATIVA + ${diceStrategies.length - 1} estratégias salvas como BACKUP (OFF).`);
+    console.log(`[Dice Pack] 🚀 Migrado para ${DICE_PACK_VERSION}: 6 Sombras Internas ATIVAS + ${diceStrategies.length - 6} estratégias salvas como BACKUP (OFF).`);
   } else {
     const existingDiceIds = new Set(diceStrategies.map(s => s.id));
     let addedDice = false;
