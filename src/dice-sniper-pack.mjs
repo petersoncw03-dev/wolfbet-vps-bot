@@ -7,7 +7,7 @@
 //      bateu o limite -> aceita a perda pequena, deixa a estratégia descansar e reseta tudo para $0.0008 interno (impossível virar bola de neve).
 // As 10 estratégias originais do Pack v1.0 continuam salvas abaixo como BACKUP (active: false).
 
-export const DICE_PACK_VERSION = 'v3_opt3_6sombras_stop';
+export const DICE_PACK_VERSION = 'v3_1_opt3_5usd_trailing15';
 
 export const WOLFBET_DICE_PACK = [
   // ==========================================================================
@@ -42,7 +42,7 @@ export const WOLFBET_DICE_PACK = [
   },
   {
     id: 'dc_sh_4x_010',
-    name: '👻 4x Sombra ($0.10 int → SubGale+Override • Stop 22t / 11%)',
+    name: '👻 4x Sombra ($0.10 int → SubGale+Override • Stop 22t / 9.6%)',
     type: 'shadow_sniper',
     galeMode: 'shadow_sniper',
     target: 4,
@@ -60,8 +60,8 @@ export const WOLFBET_DICE_PACK = [
     realTargetWins: 2,
     realSoroPct: -20.0,
     realOverrideMult: 2.5,     // se bet real >= 2.5x inicial e ciclo real > $0 -> para no 1º win!
-    maxTotalShots: 22,         // Stop por tiros reais: máx 22 tiros (~-$10.69 em $100)
-    maxCycleLossPct: 11.0,     // Stop Loss financeiro do ciclo -> reseta e deixa de lado!
+    maxTotalShots: 22,         // Stop por tiros reais: máx 22 tiros
+    maxCycleLossPct: 9.6,      // Stop Loss individual (~-$5.00 em banca de $52) -> reseta e deixa de lado!
     cooldownSpins: 50,
     baseBetFactor: 1.0,
     condition: 'always',
@@ -69,7 +69,7 @@ export const WOLFBET_DICE_PACK = [
   },
   {
     id: 'dc_sh_8x_002',
-    name: '👻 8x Sombra ($0.02 int → SubGale+Override • Stop 40t / 13%)',
+    name: '👻 8x Sombra ($0.02 int → SubGale+Override • Stop 40t / 9.6%)',
     type: 'shadow_sniper',
     galeMode: 'shadow_sniper',
     target: 8,
@@ -87,8 +87,8 @@ export const WOLFBET_DICE_PACK = [
     realTargetWins: 2,
     realSoroPct: -20.0,
     realOverrideMult: 2.5,
-    maxTotalShots: 40,         // Stop por tiros reais: máx 40 tiros (~-$12.68 em $100)
-    maxCycleLossPct: 13.0,     // Stop Loss financeiro do ciclo -> reseta e deixa de lado!
+    maxTotalShots: 40,         // Stop por tiros reais: máx 40 tiros
+    maxCycleLossPct: 9.6,      // Stop Loss individual (~-$5.00 em banca de $52) -> reseta e deixa de lado!
     cooldownSpins: 60,
     baseBetFactor: 1.0,
     condition: 'always',
@@ -96,7 +96,7 @@ export const WOLFBET_DICE_PACK = [
   },
   {
     id: 'dc_sh_15x_003',
-    name: '👻 15x Sombra ($0.03 int → 1-Win Curto • Stop 52t / 10%)',
+    name: '👻 15x Sombra ($0.03 int → 1-Win Curto • Stop 52t / 9.6%)',
     type: 'shadow_sniper',
     galeMode: 'shadow_sniper',
     target: 15,
@@ -114,8 +114,8 @@ export const WOLFBET_DICE_PACK = [
     realTargetWins: 1,         // 1 Win Curto -> lucra e para na hora!
     realSoroPct: 0,
     realOverrideMult: 1.0,
-    maxTotalShots: 52,         // Stop por tiros reais: máx 52 tiros (~-$9.37 em $100)
-    maxCycleLossPct: 10.0,     // Stop Loss financeiro do ciclo -> reseta e deixa de lado!
+    maxTotalShots: 52,         // Stop por tiros reais: máx 52 tiros
+    maxCycleLossPct: 9.6,      // Stop Loss individual (~-$5.00 em banca de $52) -> reseta e deixa de lado!
     cooldownSpins: 80,
     baseBetFactor: 1.0,
     condition: 'always',
@@ -123,7 +123,7 @@ export const WOLFBET_DICE_PACK = [
   },
   {
     id: 'dc_sh_30x_005',
-    name: '👻 30x Sombra ($0.05 int → 1-Win Curto • Stop 75t / 12.5%)',
+    name: '👻 30x Sombra ($0.05 int → 1-Win Curto • Stop 75t / 9.6%)',
     type: 'shadow_sniper',
     galeMode: 'shadow_sniper',
     target: 30,
@@ -141,8 +141,8 @@ export const WOLFBET_DICE_PACK = [
     realTargetWins: 1,         // 1 Win Curto -> lucra e para na hora!
     realSoroPct: 0,
     realOverrideMult: 1.0,
-    maxTotalShots: 75,         // Stop por tiros reais: máx 75 tiros (~-$12.20 em $100)
-    maxCycleLossPct: 12.5,     // Stop Loss financeiro do ciclo -> reseta e deixa de lado!
+    maxTotalShots: 75,         // Stop por tiros reais: máx 75 tiros
+    maxCycleLossPct: 9.6,      // Stop Loss individual (~-$5.00 em banca de $52) -> reseta e deixa de lado!
     cooldownSpins: 120,
     baseBetFactor: 1.0,
     condition: 'always',
@@ -715,9 +715,17 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
       notifyMemory();
     },
     enterRecovery() {
+      // GARANTE RESET TOTAL de todas as apostas reais e internas ao entrar em Stop Loss Global!
+      for (const st of states) {
+        st.mem.under = { bet: 0, shots: 0 };
+        st.mem.over = { bet: 0, shots: 0 };
+        st.mem.shared = { bet: 0, shots: 0, lockedRule: null };
+        resetShadowCycle(st, true);
+      }
       recoveryMode = true;
       recoveryWins = 0;
       activeSniper = null;
+      notifyMemory();
     },
     isInRecovery() {
       return recoveryMode;

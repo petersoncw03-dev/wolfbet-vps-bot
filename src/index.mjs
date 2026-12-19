@@ -110,8 +110,12 @@ async function main() {
     diceStore.setSetting('sniper_memory', null);
     diceStore.setSetting('dice_pack_version', DICE_PACK_VERSION);
     diceCfg.mode = 'sniper';
+    // Pré-configura o Trailing Stop Global de $15 do topo caso ainda esteja em 0
+    if (!diceCfg.stopLossAmount || Number(diceCfg.stopLossAmount) <= 0) {
+      diceCfg.stopLossAmount = 15;
+    }
     diceStore.setSetting('runtime_config', { ...diceCfg });
-    console.log(`[Dice Pack] 🚀 Migrado para ${DICE_PACK_VERSION}: 6 Sombras Internas ATIVAS + ${diceStrategies.length - 6} estratégias salvas como BACKUP (OFF).`);
+    console.log(`[Dice Pack] 🚀 Migrado para ${DICE_PACK_VERSION}: 6 Sombras ATIVAS (Stop ~$5) + Trailing Stop Global $${diceCfg.stopLossAmount} + ${diceStrategies.length - 6} BACKUP (OFF).`);
   } else {
     const existingDiceIds = new Set(diceStrategies.map(s => s.id));
     let addedDice = false;
@@ -205,6 +209,7 @@ async function main() {
     diceSniper.setLiveBalance(balance);
   }
   let sessionStartBal = balance;
+  let sessionPeakBal = balance;
   let sessionRounds = 0;
   let sessionPnl = 0;
   let lastMult = null;
@@ -246,6 +251,7 @@ async function main() {
         currency: cfg.currency,
         balance,
         sessionStartBal,
+        sessionPeakBal,
         sessionRounds,
         sessionPnl,
         lastMult,
@@ -285,6 +291,7 @@ async function main() {
           balance = await getCurrencyBalance(nextCfg.currency);
           if (diceSniper && typeof diceSniper.setLiveBalance === 'function') diceSniper.setLiveBalance(balance);
           sessionStartBal = balance;
+          sessionPeakBal = balance;
           sessionRounds = 0;
           sessionPnl = 0;
           lastMult = null;
@@ -308,7 +315,9 @@ async function main() {
 
       if (action === 'start') {
         balance = await getCurrencyBalance(cfg.currency);
+        if (diceSniper && typeof diceSniper.setLiveBalance === 'function') diceSniper.setLiveBalance(balance);
         sessionStartBal = balance;
+        sessionPeakBal = balance;
         running = true;
         lastError = null;
         persistGameConfig();
@@ -334,6 +343,7 @@ async function main() {
           cfg.currency = String(updates.currency).toLowerCase();
           balance = await getCurrencyBalance(cfg.currency);
           sessionStartBal = balance;
+          sessionPeakBal = balance;
         }
         if (updates.baseBet !== undefined) {
           cfg.baseBet = Math.max(0.00000001, Number(updates.baseBet));
@@ -504,22 +514,32 @@ async function main() {
         balance += profit;
       }
 
+      if (balance > sessionPeakBal) {
+        sessionPeakBal = balance;
+      }
+
       if (roundSniper) {
         const wasRecovery = roundSniper.isInRecovery();
         roundSniper.onRoundResult(rawVal, balance, profit);
         if (wasRecovery && !roundSniper.isInRecovery()) {
           sessionStartBal = balance;
-          console.log(`[Sniper ✅][${roundGame.toUpperCase()}] Sistema melhorou (2 Greens)! Retomando Snipers a partir de ${balance}`);
+          sessionPeakBal = balance;
+          console.log(`[Sniper ✅][${roundGame.toUpperCase()}] Sistema melhorou (2 Greens)! Retomando Snipers do zero a partir de ${balance}`);
         }
 
         const diff = balance - sessionStartBal;
+        const dropFromPeak = sessionPeakBal - balance;
         if (roundCfg.stopWinAmount > 0 && diff >= roundCfg.stopWinAmount) {
           console.log(`[Stop Win 🏆][${roundGame.toUpperCase()}] Meta +${diff.toFixed(8)} atingida! Resetando Gales e reiniciando ciclo.`);
           roundSniper.resetGales();
           sessionStartBal = balance;
-        } else if (!roundSniper.isInRecovery() && roundCfg.stopLossAmount > 0 && diff <= -roundCfg.stopLossAmount) {
-          console.warn(`[Stop Loss 🛡️][${roundGame.toUpperCase()}] Queda ${diff.toFixed(8)}! Entrando em modo espera (${roundCfg.baseBet}) até 2 Greens.`);
+          sessionPeakBal = balance;
+        } else if (!roundSniper.isInRecovery() && roundCfg.stopLossAmount > 0 && dropFromPeak >= roundCfg.stopLossAmount) {
+          console.warn(`[Trailing Stop Loss 🛡️][${roundGame.toUpperCase()}] Queda -$${dropFromPeak.toFixed(4)} desde o topo ($${sessionPeakBal.toFixed(4)} -> $${balance.toFixed(4)})! Resetando TODAS as estratégias e aguardando 2 Greens.`);
+          roundSniper.resetGales();
           roundSniper.enterRecovery();
+          sessionStartBal = balance;
+          sessionPeakBal = balance;
         }
       }
 
