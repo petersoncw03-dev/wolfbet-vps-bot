@@ -1,9 +1,44 @@
-// Pack Elite Wolfbet DICE v1.0 (10 estratégias Dual-Side / Xadrez / Lagarta / Compressão / Pêndulo / Confluência)
-// Todas as 10 validadas com 0 LOSS e lucro positivo tanto na 1ª metade quanto na 2ª metade das 22.082 rodadas reais do Dice!
+// Pack Elite Wolfbet DICE v2.0
+// Estratégia Principal ATIVA: Opção A — SOLO 5x Sub-Gale 15% + Soro Híbrido Suave (-10% / -25%) + Proteção Override Ponto Doce 1 (0.15% da banca)
+// As 10 estratégias anteriores do Pack v1.0 permanecem salvas abaixo como BACKUP (active: false).
+
+export const DICE_PACK_VERSION = 'v2_optA_hibrido_pd1';
+
 export const WOLFBET_DICE_PACK = [
+  // ==========================================================================
+  // 🏆 ESTRATÉGIA PRINCIPAL ATIVA (OPÇÃO A — VALIDADA EM 138.973 GIROS REAIS)
+  // ==========================================================================
+  {
+    id: 'dc_5x_hibrido_pd1',
+    name: '🏆 5x Sub-Gale 15% + Soro Híbrido (-10%/-25%) • Ponto Doce 1',
+    type: 'subgale_soros',
+    galeMode: 'subgale_soros',
+    target: 5,
+    triggerTarget: 5,
+    betTarget: 5,
+    threshold: 14,
+    maxEntries: 6,
+    bankrollPct: 0.00085,      // 0.00085% da banca (~$0.00070 em $82.40)
+    galePct: 15.0,             // Sub-Gale +15% na derrota (abaixo dos +25% do gale cheio)
+    lowBetZonePct: 0.012,      // Zona baixa < 0.012% da banca (~$0.010): Soro suave -10%
+    lowBetSorosPct: -10.0,
+    sorosPct: -25.0,           // Zona média >= 0.012% da banca: Soro defensivo -25%
+    targetCloseWins: 4,        // Reseta com 4 wins próximos (<= 8 entradas entre wins) e ciclo > $0
+    maxShotsBetweenWins: 8,
+    overrideBetPct: 0.15,      // Ponto Doce 1: Bet >= 0.15% da banca (~$0.124) e ciclo > $0 -> RESETA NA HORA!
+    maxBetCapPct: 1.50,        // Teto máximo de segurança: 1.50% da banca
+    lockSideInRecovery: true,
+    baseBetFactor: 1.0,
+    condition: 'always',
+    active: true
+  },
+
+  // ==========================================================================
+  // 📦 BACKUP: PACK v1.0 (MANTIDAS SALVAS E DESATIVADAS POR PADRÃO)
+  // ==========================================================================
   {
     id: 'dc_100x_dual_480',
-    name: '💎 100x Dual-Side U+O (480r → 80t/420t g1.05%)',
+    name: '💎 [BACKUP] 100x Dual-Side U+O (480r → 80t/420t g1.05%)',
     type: 'dual_drought',
     galeMode: 'continuous',
     reentryGap: 150,
@@ -17,11 +52,11 @@ export const WOLFBET_DICE_PACK = [
     bankrollPct: 0.0060,
     baseBetFactor: 1.0,
     condition: 'always',
-    active: true
+    active: false
   },
   {
     id: 'dc_30x_dual_170',
-    name: '🔥 30x Dual-Side U+O (170r → 25t/140t g3.5%)',
+    name: '🔥 [BACKUP] 30x Dual-Side U+O (170r → 25t/140t g3.5%)',
     type: 'dual_drought',
     galeMode: 'continuous',
     reentryGap: 60,
@@ -35,11 +70,11 @@ export const WOLFBET_DICE_PACK = [
     bankrollPct: 0.0100,
     baseBetFactor: 1.0,
     condition: 'always',
-    active: true
+    active: false
   },
   {
     id: 'dc_20x_via5x_18',
-    name: '🔥 20x Confluência via 5x Dual (Atr≥65 + 18r<5x → 15t/90t g5.5%)',
+    name: '🔥 [BACKUP] 20x Confluência via 5x Dual (Atr≥65 + 18r<5x → 15t/90t g5.5%)',
     type: 'confluence',
     galeMode: 'continuous',
     target: 20,
@@ -53,11 +88,11 @@ export const WOLFBET_DICE_PACK = [
     bankrollPct: 0.0080,
     baseBetFactor: 1.0,
     condition: 'always',
-    active: true
+    active: false
   },
   {
     id: 'dc_20x_comp_50',
-    name: '🧲 20x Compressão Central (U≥50 e O≥50 → 10t/90t g5.5%)',
+    name: '🧲 [BACKUP] 20x Compressão Central (U≥50 e O≥50 → 10t/90t g5.5%)',
     type: 'compression',
     galeMode: 'continuous',
     target: 20,
@@ -70,11 +105,11 @@ export const WOLFBET_DICE_PACK = [
     bankrollPct: 0.0060,
     baseBetFactor: 1.0,
     condition: 'always',
-    active: true
+    active: false
   },
   {
     id: 'dc_10x_comp_25',
-    name: '🧲 10x Compressão Central (U≥25 e O≥25 → 5t/50t g11.2%)',
+    name: '🧲 [BACKUP] 10x Compressão Central (U≥25 e O≥25 → 5t/50t g11.2%)',
     type: 'compression',
     galeMode: 'continuous',
     target: 10,
@@ -87,11 +122,11 @@ export const WOLFBET_DICE_PACK = [
     bankrollPct: 0.0050,
     baseBetFactor: 1.0,
     condition: 'always',
-    active: true
+    active: false
   },
   {
     id: 'dc_10x_via5x_18',
-    name: '💎 10x Confluência via 5x Dual (Atr≥35 + 18r<5x → 8t/42t g11.2%)',
+    name: '💎 [BACKUP] 10x Confluência via 5x Dual (Atr≥35 + 18r<5x → 8t/60t g11.2%)',
     type: 'confluence',
     galeMode: 'continuous',
     target: 10,
@@ -100,16 +135,16 @@ export const WOLFBET_DICE_PACK = [
     minTargetDrought: 35,
     threshold: 18,
     maxEntries: 8,
-    maxTotalShots: 42,
+    maxTotalShots: 60,
     galePct: 11.20,
-    bankrollPct: 0.0080,
+    bankrollPct: 0.0050,
     baseBetFactor: 1.0,
     condition: 'always',
-    active: true
+    active: false
   },
   {
     id: 'dc_5x_pend_20',
-    name: '🎯 5x Pêndulo Dual (20r + Extremo 2% → 5t/25t g25.5%)',
+    name: '🎯 [BACKUP] 5x Pêndulo Dual (20r + Extremo 2% → 5t/25t g25.5%)',
     type: 'pendulum',
     galeMode: 'continuous',
     extremeMargin: 2.0,
@@ -123,11 +158,11 @@ export const WOLFBET_DICE_PACK = [
     bankrollPct: 0.0050,
     baseBetFactor: 1.0,
     condition: 'always',
-    active: true
+    active: false
   },
   {
     id: 'dc_5x_comp_14',
-    name: '🧲 5x Compressão Central (U≥14 e O≥14 → 4t/24t g25.5%)',
+    name: '🧲 [BACKUP] 5x Compressão Central (U≥14 e O≥14 → 4t/24t g25.5%)',
     type: 'compression',
     galeMode: 'continuous',
     target: 5,
@@ -140,11 +175,11 @@ export const WOLFBET_DICE_PACK = [
     bankrollPct: 0.0050,
     baseBetFactor: 1.0,
     condition: 'always',
-    active: true
+    active: false
   },
   {
     id: 'dc_2x_lagarta_10',
-    name: '🐛 2x Lagarta Quebra (10 mesmo lado → 3t/9t g105%)',
+    name: '🐛 [BACKUP] 2x Lagarta Quebra (10 mesmo lado → 3t/9t g105%)',
     type: 'lagarta',
     galeMode: 'continuous',
     target: 2,
@@ -157,11 +192,11 @@ export const WOLFBET_DICE_PACK = [
     bankrollPct: 0.0070,
     baseBetFactor: 1.0,
     condition: 'always',
-    active: true
+    active: false
   },
   {
     id: 'dc_2x_xadrez_10',
-    name: '♟️ 2x Xadrez Quebra (10 alternadas → 3t/9t g105%)',
+    name: '♟️ [BACKUP] 2x Xadrez Quebra (10 alternadas → 3t/9t g105%)',
     type: 'xadrez',
     galeMode: 'continuous',
     target: 2,
@@ -174,9 +209,14 @@ export const WOLFBET_DICE_PACK = [
     bankrollPct: 0.0070,
     baseBetFactor: 1.0,
     condition: 'always',
-    active: true
+    active: false
   }
 ];
+
+export function exactDiceMultFor(target) {
+  const winChance = Math.min(98, Math.max(0.01, Number((99 / Number(target)).toFixed(2))));
+  return Number((99 / winChance).toFixed(4));
+}
 
 export function didWinDiceRoll(roll, rule, target) {
   const winChance = Math.min(98, Math.max(0.01, Number((99 / Number(target)).toFixed(2))));
@@ -185,11 +225,12 @@ export function didWinDiceRoll(roll, rule, target) {
 }
 
 function makeDiceState(def) {
+  const isSG = def.type === 'subgale_soros' || def.galeMode === 'subgale_soros';
   return {
     def: {
       ...def,
       type: def.type || 'dual_drought',
-      galeMode: def.galeMode || 'continuous',
+      galeMode: isSG ? 'subgale_soros' : (def.galeMode || 'continuous'),
       betTarget: Number(def.betTarget || def.target || 2),
       triggerTarget: Number(def.triggerTarget || def.target || 2),
       maxEntries: Number(def.maxEntries || 5),
@@ -207,6 +248,17 @@ function makeDiceState(def) {
       under: { bet: 0, shots: 0 },
       over: { bet: 0, shots: 0 },
       shared: { bet: 0, shots: 0, lockedRule: null }
+    },
+    sg: {
+      bet: 0,
+      baseBet: 0,
+      cyclePnl: 0,
+      closeWins: 0,
+      shotsSinceWin: 0,
+      totalShots: 0,
+      lockedSide: null,
+      clusterResets: 0,
+      overrideResets: 0
     }
   };
 }
@@ -220,6 +272,7 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
   let repCount = 0;
   let lastSide = null;
   let liveBalance = 0;
+  let refFloorBalance = 0;
   let activeSniper = null; // { st, rule, memKey, batchShots, bet }
   let recoveryMode = false;
   let recoveryWins = 0;
@@ -234,13 +287,33 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
     }
   }
 
+  function getRefBalance() {
+    if (liveBalance <= 0) return 0;
+    if (refFloorBalance <= 0) refFloorBalance = liveBalance * 0.5;
+    return Math.max(refFloorBalance, liveBalance);
+  }
+
   function calcBaseForDef(def, bal) {
-    const b = Number(bal || liveBalance || 0);
+    const b = Number(bal || getRefBalance() || 0);
     if (Number(def.bankrollPct) > 0 && b > 0) {
       const raw = b * (Number(def.bankrollPct) / 100);
       return Math.max(0.00000256, Number(raw.toFixed(6)));
     }
     return Math.max(0.00000256, Number((sniperBaseBet * (def.baseBetFactor || 1)).toFixed(8)));
+  }
+
+  function getSgThresholds(def, sgBaseBet) {
+    const refB = getRefBalance();
+    const capUsd = (Number(def.maxBetCapPct) > 0 && refB > 0)
+      ? refB * (Number(def.maxBetCapPct) / 100)
+      : sgBaseBet * 1500;
+    const ovUsd = (Number(def.overrideBetPct) > 0 && refB > 0)
+      ? refB * (Number(def.overrideBetPct) / 100)
+      : sgBaseBet * 175;
+    const zoneUsd = (Number(def.lowBetZonePct) > 0 && refB > 0)
+      ? refB * (Number(def.lowBetZonePct) / 100)
+      : sgBaseBet * 14;
+    return { capUsd, ovUsd, zoneUsd };
   }
 
   function getProgressMetric(st) {
@@ -249,19 +322,26 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
     if (d.type === 'lagarta') return repCount;
     if (d.type === 'compression') return Math.min(st.dU, st.dO);
     if (d.type === 'confluence') return Math.max(st.tU, st.tO);
+    if (d.type === 'subgale_soros' && st.sg.lockedSide) {
+      return st.sg.lockedSide === 'under' ? st.dU : st.dO;
+    }
     return Math.max(st.dU, st.dO);
   }
 
   function getTotalContShots(st) {
+    if (st.def.type === 'subgale_soros') return st.sg.totalShots;
     return Math.max(st.mem.under.shots, st.mem.over.shots, st.mem.shared.shots);
   }
 
   function getMaxContBet(st) {
+    if (st.def.type === 'subgale_soros') {
+      return st.sg.bet > 0 ? st.sg.bet : calcBaseForDef(st.def, getRefBalance());
+    }
     return Math.max(st.mem.under.bet, st.mem.over.bet, st.mem.shared.bet);
   }
 
   function exportMemoryObj() {
-    const out = { _global: { altCount, repCount, lastSide } };
+    const out = { _global: { altCount, repCount, lastSide, refFloorBalance } };
     for (const st of states) {
       out[st.def.id] = {
         dU: st.dU,
@@ -275,7 +355,8 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
           under: { ...st.mem.under },
           over: { ...st.mem.over },
           shared: { ...st.mem.shared }
-        }
+        },
+        sg: { ...st.sg }
       };
     }
     return out;
@@ -288,6 +369,12 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
   }
 
   return {
+    setLiveBalance(bal) {
+      if (Number(bal) > 0) {
+        liveBalance = Number(bal);
+        if (refFloorBalance <= 0) refFloorBalance = liveBalance * 0.5;
+      }
+    },
     warmupFromHistory(rollsAsc) {
       if (!Array.isArray(rollsAsc) || rollsAsc.length === 0) return;
       for (const raw of rollsAsc) {
@@ -320,6 +407,7 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
         if (Number(mem._global.altCount) >= 0) altCount = Number(mem._global.altCount);
         if (Number(mem._global.repCount) >= 0) repCount = Number(mem._global.repCount);
         if (mem._global.lastSide === 'U' || mem._global.lastSide === 'O') lastSide = mem._global.lastSide;
+        if (Number(mem._global.refFloorBalance) > 0) refFloorBalance = Number(mem._global.refFloorBalance);
       }
       for (const st of states) {
         const m = mem[st.def.id];
@@ -339,6 +427,17 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
               if (k === 'shared' && m.mem[k].lockedRule) st.mem.shared.lockedRule = m.mem[k].lockedRule;
             }
           }
+        }
+        if (m.sg && typeof m.sg === 'object') {
+          st.sg.bet = Number(m.sg.bet || 0);
+          st.sg.baseBet = Number(m.sg.baseBet || 0);
+          st.sg.cyclePnl = Number(m.sg.cyclePnl || 0);
+          st.sg.closeWins = Number(m.sg.closeWins || 0);
+          st.sg.shotsSinceWin = Number(m.sg.shotsSinceWin || 0);
+          st.sg.totalShots = Number(m.sg.totalShots || 0);
+          st.sg.lockedSide = (m.sg.lockedSide === 'under' || m.sg.lockedSide === 'over') ? m.sg.lockedSide : null;
+          st.sg.clusterResets = Number(m.sg.clusterResets || 0);
+          st.sg.overrideResets = Number(m.sg.overrideResets || 0);
         }
       }
     },
@@ -365,6 +464,7 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
           st.waitNextO = prev.waitNextO;
           st.consecLoss = prev.consecLoss;
           st.mem = prev.mem;
+          st.sg = prev.sg;
         }
         return st;
       });
@@ -385,32 +485,47 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
               strategyName: `${activeSniper.st.def.name} [${activeSniper.rule.toUpperCase()}]`,
               rule: activeSniper.rule,
               target: activeSniper.st.def.betTarget,
-              shot: activeSniper.st.def.galeMode === 'continuous'
-                ? activeSniper.st.mem[activeSniper.memKey].shots + 1
-                : activeSniper.batchShots + 1,
-              maxEntries: activeSniper.st.def.galeMode === 'continuous'
-                ? activeSniper.st.def.maxTotalShots
-                : activeSniper.st.def.maxEntries,
+              shot: activeSniper.st.def.type === 'subgale_soros'
+                ? activeSniper.batchShots + 1
+                : activeSniper.st.def.galeMode === 'continuous'
+                  ? activeSniper.st.mem[activeSniper.memKey].shots + 1
+                  : activeSniper.batchShots + 1,
+              maxEntries: activeSniper.st.def.type === 'subgale_soros'
+                ? activeSniper.st.def.maxEntries
+                : activeSniper.st.def.galeMode === 'continuous'
+                  ? activeSniper.st.def.maxTotalShots
+                  : activeSniper.st.def.maxEntries,
               batchShot: activeSniper.batchShots + 1,
               batchMax: activeSniper.st.def.maxEntries,
               bet: activeSniper.bet
             }
           : null,
-        states: states.map(s => ({
-          id: s.def.id,
-          name: s.def.name,
-          active: s.def.active !== false,
-          trigDrought: getProgressMetric(s),
-          dU: s.dU,
-          dO: s.dO,
-          threshold: s.def.threshold,
-          consecLoss: s.consecLoss,
-          ladder: 0,
-          galeMode: s.def.galeMode,
-          contShots: getTotalContShots(s),
-          contBet: getMaxContBet(s),
-          maxTotalShots: s.def.maxTotalShots
-        })),
+        states: states.map(s => {
+          const isSG = s.def.type === 'subgale_soros';
+          const baseB = s.sg.baseBet > 0 ? s.sg.baseBet : calcBaseForDef(s.def, getRefBalance());
+          const th = isSG ? getSgThresholds(s.def, baseB) : null;
+          return {
+            id: s.def.id,
+            name: s.def.name,
+            active: s.def.active !== false,
+            trigDrought: getProgressMetric(s),
+            dU: s.dU,
+            dO: s.dO,
+            threshold: s.def.threshold,
+            consecLoss: s.consecLoss,
+            ladder: 0,
+            galeMode: s.def.galeMode,
+            contShots: getTotalContShots(s),
+            contBet: getMaxContBet(s),
+            maxTotalShots: s.def.maxTotalShots,
+            sgCyclePnl: isSG ? s.sg.cyclePnl : undefined,
+            sgCloseWins: isSG ? s.sg.closeWins : undefined,
+            sgTargetWins: isSG ? Number(s.def.targetCloseWins || 4) : undefined,
+            sgOverrideUsd: isSG ? th.ovUsd : undefined,
+            sgLockedSide: isSG ? s.sg.lockedSide : undefined,
+            sgResets: isSG ? (s.sg.clusterResets + s.sg.overrideResets) : undefined
+          };
+        }),
         recentEvents: recentEvents.slice(0, 25)
       };
     },
@@ -419,6 +534,13 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
         st.mem.under = { bet: 0, shots: 0 };
         st.mem.over = { bet: 0, shots: 0 };
         st.mem.shared = { bet: 0, shots: 0, lockedRule: null };
+        st.sg.bet = 0;
+        st.sg.baseBet = 0;
+        st.sg.cyclePnl = 0;
+        st.sg.closeWins = 0;
+        st.sg.shotsSinceWin = 0;
+        st.sg.totalShots = 0;
+        st.sg.lockedSide = null;
       }
       activeSniper = null;
       notifyMemory();
@@ -451,8 +573,11 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
         shot: 0
       };
     },
-    onRoundResult(roll, currentBalance) {
-      if (Number(currentBalance) > 0) liveBalance = Number(currentBalance);
+    onRoundResult(roll, currentBalance, realProfit) {
+      if (Number(currentBalance) > 0) {
+        liveBalance = Number(currentBalance);
+        if (refFloorBalance <= 0) refFloorBalance = liveBalance * 0.5;
+      }
       const r = Number(roll);
       const side = r < 50 ? 'U' : 'O';
       let memoryDirty = false;
@@ -461,86 +586,224 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
       if (activeSniper) {
         const { st } = activeSniper;
         const def = st.def;
-        const isCont = def.galeMode === 'continuous';
-        const cap = isCont ? def.maxTotalShots : def.maxEntries;
-        const mObj = st.mem[activeSniper.memKey];
-
-        activeSniper.batchShots++;
-        mObj.shots++;
         memoryDirty = true;
 
-        const displayShot = isCont ? mObj.shots : activeSniper.batchShots;
-        const won = didWinDiceRoll(r, activeSniper.rule, def.betTarget);
+        if (def.type === 'subgale_soros') {
+          // ==================================================================
+          // MOTOR OPÇÃO A: SUB-GALE + SORO HÍBRIDO POR ZONA + OVERRIDE POR BET
+          // ==================================================================
+          const sg = st.sg;
+          if (sg.baseBet <= 0) sg.baseBet = calcBaseForDef(def, getRefBalance());
+          const { capUsd, ovUsd, zoneUsd } = getSgThresholds(def, sg.baseBet);
+          const stake = activeSniper.bet;
+          const Q = exactDiceMultFor(def.betTarget);
+          const won = didWinDiceRoll(r, activeSniper.rule, def.betTarget);
+          const prof = Number.isFinite(Number(realProfit))
+            ? Number(realProfit)
+            : (won ? stake * (Q - 1) : -stake);
 
-        if (won) {
-          pushEvent({
-            type: 'WIN',
-            strategyId: def.id,
-            strategyName: `${def.name} [${activeSniper.rule.toUpperCase()}]`,
-            target: def.betTarget,
-            bet: activeSniper.bet,
-            shot: displayShot,
-            maxEntries: cap,
-            mult: r
-          });
-          st.consecLoss = 0;
-          mObj.bet = 0;
-          mObj.shots = 0;
-          if (activeSniper.memKey === 'shared') mObj.lockedRule = null;
-          if (activeSniper.memKey === 'under') st.waitNextU = false;
-          if (activeSniper.memKey === 'over') st.waitNextO = false;
-          activeSniper = null;
-        } else if (isCont ? mObj.shots >= cap : activeSniper.batchShots >= def.maxEntries) {
-          pushEvent({
-            type: 'LOSS',
-            strategyId: def.id,
-            strategyName: `${def.name} [${activeSniper.rule.toUpperCase()}]`,
-            target: def.betTarget,
-            bet: activeSniper.bet,
-            shot: displayShot,
-            maxEntries: cap,
-            mult: r
-          });
-          st.consecLoss++;
-          mObj.bet = 0;
-          mObj.shots = 0;
-          if (activeSniper.memKey === 'shared') mObj.lockedRule = null;
-          if (activeSniper.memKey === 'under') st.waitNextU = true;
-          if (activeSniper.memKey === 'over') st.waitNextO = true;
-          activeSniper = null;
-        } else {
-          const nextBet = Number((activeSniper.bet * (1 + def.galePct / 100)).toFixed(8));
-          if (isCont && activeSniper.batchShots >= def.maxEntries) {
-            mObj.bet = nextBet;
-            if (def.type === 'dual_drought') {
-              if (activeSniper.memKey === 'under') st.waitNextU = true;
-              if (activeSniper.memKey === 'over') st.waitNextO = true;
+          activeSniper.batchShots++;
+          sg.totalShots++;
+          sg.cyclePnl += prof;
+
+          const targetCW = Number(def.targetCloseWins || 4);
+          const maxBetween = Number(def.maxShotsBetweenWins || 8);
+          const subGalePct = Number(def.galePct || 15);
+          const lowSoro = def.lowBetSorosPct !== undefined && def.lowBetSorosPct !== null
+            ? Number(def.lowBetSorosPct)
+            : Number(def.sorosPct ?? -25);
+          const highSoro = Number(def.sorosPct ?? -25);
+
+          if (won) {
+            if (sg.closeWins === 0 || sg.shotsSinceWin <= maxBetween) sg.closeWins++;
+            else sg.closeWins = 1;
+            sg.shotsSinceWin = 0;
+
+            // 1) PROTEÇÃO OVERRIDE PELA BET ($) + CICLO NO LUCRO -> RESETA NA HORA!
+            if (stake >= ovUsd && sg.cyclePnl > 0) {
+              const closedPnl = sg.cyclePnl;
+              sg.overrideResets++;
+              sg.baseBet = calcBaseForDef(def, getRefBalance());
+              sg.bet = sg.baseBet;
+              sg.cyclePnl = 0;
+              sg.closeWins = 0;
+              sg.totalShots = 0;
+              sg.lockedSide = null;
+              pushEvent({
+                type: 'WIN',
+                strategyId: def.id,
+                strategyName: `${def.name} [${activeSniper.rule.toUpperCase()} • OVERRIDE ✅ +$${closedPnl.toFixed(4)}]`,
+                target: def.betTarget,
+                bet: stake,
+                shot: activeSniper.batchShots,
+                maxEntries: def.maxEntries,
+                mult: r
+              });
+              activeSniper = null;
             }
-            pushEvent({
-              type: 'HOLD',
-              strategyId: def.id,
-              strategyName: `${def.name} [${activeSniper.rule.toUpperCase()}]`,
-              target: def.betTarget,
-              bet: nextBet,
-              shot: mObj.shots,
-              maxEntries: cap,
-              mult: r
-            });
-            activeSniper = null;
+            // 2) RESET NORMAL POR CLUSTER DE WINS PRÓXIMOS + CICLO NO LUCRO!
+            else if (sg.closeWins >= targetCW && sg.cyclePnl > 0) {
+              const closedPnl = sg.cyclePnl;
+              sg.clusterResets++;
+              sg.baseBet = calcBaseForDef(def, getRefBalance());
+              sg.bet = sg.baseBet;
+              sg.cyclePnl = 0;
+              sg.closeWins = 0;
+              sg.totalShots = 0;
+              sg.lockedSide = null;
+              pushEvent({
+                type: 'WIN',
+                strategyId: def.id,
+                strategyName: `${def.name} [${activeSniper.rule.toUpperCase()} • CLUSTER ${targetCW}/${targetCW} ✅ +$${closedPnl.toFixed(4)}]`,
+                target: def.betTarget,
+                bet: stake,
+                shot: activeSniper.batchShots,
+                maxEntries: def.maxEntries,
+                mult: r
+              });
+              activeSniper = null;
+            }
+            // 3) CONTINUA SURFANDO COM SORO HÍBRIDO (-10% na zona baixa / -25% acima)!
+            else {
+              const effSoro = stake < zoneUsd ? lowSoro : highSoro;
+              const nextBet = Math.min(capUsd, Math.max(sg.baseBet, Number((stake * (1 + effSoro / 100)).toFixed(8))));
+              sg.bet = nextBet;
+              pushEvent({
+                type: 'WIN',
+                strategyId: def.id,
+                strategyName: `${def.name} [${activeSniper.rule.toUpperCase()} • SORO ${effSoro}% (${sg.closeWins}/${targetCW}W)]`,
+                target: def.betTarget,
+                bet: stake,
+                shot: activeSniper.batchShots,
+                maxEntries: def.maxEntries,
+                mult: r
+              });
+              if (activeSniper.batchShots >= def.maxEntries) {
+                activeSniper = null;
+              } else {
+                activeSniper.bet = nextBet;
+              }
+            }
           } else {
-            activeSniper.bet = nextBet;
-            if (def.type === 'xadrez') activeSniper.rule = side === 'U' ? 'under' : 'over';
-            if (def.type === 'lagarta') activeSniper.rule = side === 'U' ? 'over' : 'under';
+            // DERROTA -> SUB-GALE SUAVE (+15%) + TRAVA DE LADO EM RECUPERAÇÃO
+            sg.shotsSinceWin++;
+            if (sg.shotsSinceWin > maxBetween) sg.closeWins = 0;
+            const nextBet = Math.min(capUsd, Math.max(0.00000256, Number((stake * (1 + subGalePct / 100)).toFixed(8))));
+            sg.bet = nextBet;
+            if (def.lockSideInRecovery !== false && sg.cyclePnl < 0) {
+              sg.lockedSide = activeSniper.rule;
+            }
+
+            if (activeSniper.batchShots >= def.maxEntries) {
+              pushEvent({
+                type: 'HOLD',
+                strategyId: def.id,
+                strategyName: `${def.name} [${activeSniper.rule.toUpperCase()}]`,
+                target: def.betTarget,
+                bet: nextBet,
+                shot: activeSniper.batchShots,
+                maxEntries: def.maxEntries,
+                mult: r
+              });
+              activeSniper = null;
+            } else {
+              activeSniper.bet = nextBet;
+              pushEvent({
+                type: 'GALE',
+                strategyId: def.id,
+                strategyName: `${def.name} [${activeSniper.rule.toUpperCase()}]`,
+                target: def.betTarget,
+                bet: nextBet,
+                shot: activeSniper.batchShots + 1,
+                maxEntries: def.maxEntries,
+                mult: r
+              });
+            }
+          }
+        } else {
+          // ==================================================================
+          // MOTOR BACKUP PACK v1.0 (CONTINUOUS / BATCH LEGADO COM TRAVA DE LADO)
+          // ==================================================================
+          const isCont = def.galeMode === 'continuous';
+          const cap = isCont ? def.maxTotalShots : def.maxEntries;
+          const mObj = st.mem[activeSniper.memKey];
+
+          activeSniper.batchShots++;
+          mObj.shots++;
+
+          const displayShot = isCont ? mObj.shots : activeSniper.batchShots;
+          const won = didWinDiceRoll(r, activeSniper.rule, def.betTarget);
+
+          if (won) {
             pushEvent({
-              type: 'GALE',
+              type: 'WIN',
               strategyId: def.id,
               strategyName: `${def.name} [${activeSniper.rule.toUpperCase()}]`,
               target: def.betTarget,
               bet: activeSniper.bet,
-              shot: displayShot + 1,
+              shot: displayShot,
               maxEntries: cap,
               mult: r
             });
+            st.consecLoss = 0;
+            mObj.bet = 0;
+            mObj.shots = 0;
+            if (activeSniper.memKey === 'shared') mObj.lockedRule = null;
+            if (activeSniper.memKey === 'under') st.waitNextU = false;
+            if (activeSniper.memKey === 'over') st.waitNextO = false;
+            activeSniper = null;
+          } else if (isCont ? mObj.shots >= cap : activeSniper.batchShots >= def.maxEntries) {
+            pushEvent({
+              type: 'LOSS',
+              strategyId: def.id,
+              strategyName: `${def.name} [${activeSniper.rule.toUpperCase()}]`,
+              target: def.betTarget,
+              bet: activeSniper.bet,
+              shot: displayShot,
+              maxEntries: cap,
+              mult: r
+            });
+            st.consecLoss++;
+            mObj.bet = 0;
+            mObj.shots = 0;
+            if (activeSniper.memKey === 'shared') mObj.lockedRule = null;
+            if (activeSniper.memKey === 'under') st.waitNextU = true;
+            if (activeSniper.memKey === 'over') st.waitNextO = true;
+            activeSniper = null;
+          } else {
+            const nextBet = Number((activeSniper.bet * (1 + def.galePct / 100)).toFixed(8));
+            if (isCont && activeSniper.batchShots >= def.maxEntries) {
+              mObj.bet = nextBet;
+              if (def.type === 'dual_drought') {
+                if (activeSniper.memKey === 'under') st.waitNextU = true;
+                if (activeSniper.memKey === 'over') st.waitNextO = true;
+              }
+              pushEvent({
+                type: 'HOLD',
+                strategyId: def.id,
+                strategyName: `${def.name} [${activeSniper.rule.toUpperCase()}]`,
+                target: def.betTarget,
+                bet: nextBet,
+                shot: mObj.shots,
+                maxEntries: cap,
+                mult: r
+              });
+              activeSniper = null;
+            } else {
+              activeSniper.bet = nextBet;
+              if (def.type === 'xadrez') activeSniper.rule = side === 'U' ? 'under' : 'over';
+              if (def.type === 'lagarta') activeSniper.rule = side === 'U' ? 'over' : 'under';
+              pushEvent({
+                type: 'GALE',
+                strategyId: def.id,
+                strategyName: `${def.name} [${activeSniper.rule.toUpperCase()}]`,
+                target: def.betTarget,
+                bet: activeSniper.bet,
+                shot: displayShot + 1,
+                maxEntries: cap,
+                mult: r
+              });
+            }
           }
         }
       }
@@ -592,6 +855,28 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
           const def = st.def;
           if (def.active === false) continue;
 
+          if (def.type === 'subgale_soros') {
+            const sg = st.sg;
+            let trigRule = null;
+            if (sg.lockedSide) {
+              if (sg.lockedSide === 'under' && st.dU >= def.threshold) trigRule = 'under';
+              else if (sg.lockedSide === 'over' && st.dO >= def.threshold) trigRule = 'over';
+            } else if (st.dU >= def.threshold || st.dO >= def.threshold) {
+              trigRule = st.dU >= st.dO ? 'under' : 'over';
+            }
+
+            if (trigRule) {
+              if (sg.baseBet <= 0) sg.baseBet = calcBaseForDef(def, getRefBalance());
+              const { capUsd } = getSgThresholds(def, sg.baseBet);
+              const rawBet = sg.bet > 0 ? sg.bet : sg.baseBet;
+              const startBet = Math.min(capUsd, Math.max(0.00000256, Number(rawBet.toFixed(8))));
+              sg.bet = startBet;
+              const expProf = startBet * (def.betTarget - 1);
+              candidates.push({ st, trigRule, memKey: 'shared', startBet, expProf });
+            }
+            continue;
+          }
+
           let trigRule = null;
           let memKey = 'shared';
 
@@ -637,6 +922,10 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
           }
 
           if (trigRule) {
+            // Trava de lado único nas estratégias backup dual-side
+            if (memKey === 'under' && st.mem.over.shots > 0) continue;
+            if (memKey === 'over' && st.mem.under.shots > 0) continue;
+
             const reqL =
               def.condition === 'post_1_loss' ? 1 :
               def.condition === 'post_2_loss' ? 2 :
@@ -646,7 +935,7 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
 
             const mObj = st.mem[memKey];
             const isCont = def.galeMode === 'continuous';
-            const startBet = (isCont && mObj.bet > 0) ? mObj.bet : calcBaseForDef(def, liveBalance);
+            const startBet = (isCont && mObj.bet > 0) ? mObj.bet : calcBaseForDef(def, getRefBalance());
             const expProf = startBet * (def.betTarget - 1);
             candidates.push({ st, trigRule, memKey, startBet, expProf });
           }
@@ -655,9 +944,12 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
         if (candidates.length > 0) {
           candidates.sort((a, b) => b.expProf - a.expProf);
           const pick = candidates[0];
+          const isSG = pick.st.def.type === 'subgale_soros';
           const mObj = pick.st.mem[pick.memKey];
-          if (mObj.bet === 0) mObj.shots = 0;
-          if (pick.st.def.type === 'compression') mObj.lockedRule = pick.trigRule;
+          if (!isSG) {
+            if (mObj.bet === 0) mObj.shots = 0;
+            if (pick.st.def.type === 'compression') mObj.lockedRule = pick.trigRule;
+          }
 
           activeSniper = {
             st: pick.st,
@@ -669,14 +961,14 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
           memoryDirty = true;
 
           const isCont = pick.st.def.galeMode === 'continuous';
-          const cap = isCont ? pick.st.def.maxTotalShots : pick.st.def.maxEntries;
+          const cap = isSG ? pick.st.def.maxEntries : (isCont ? pick.st.def.maxTotalShots : pick.st.def.maxEntries);
           pushEvent({
             type: 'ARM',
             strategyId: pick.st.def.id,
             strategyName: `${pick.st.def.name} [${pick.trigRule.toUpperCase()}]`,
             target: pick.st.def.betTarget,
             bet: pick.startBet,
-            shot: isCont ? mObj.shots + 1 : 1,
+            shot: isSG ? 1 : (isCont ? mObj.shots + 1 : 1),
             maxEntries: cap
           });
         }

@@ -3,7 +3,7 @@ import { config } from './config.mjs';
 import { openDatabase } from './db.mjs';
 import { getCurrencyBalance, placeLimboBet, placeDiceBet, refreshServerSeed, rateState } from './api.mjs';
 import { createSniperEngine, WOLFBET_PACK } from './sniper-pack.mjs';
-import { createDiceSniperEngine, WOLFBET_DICE_PACK } from './dice-sniper-pack.mjs';
+import { createDiceSniperEngine, WOLFBET_DICE_PACK, DICE_PACK_VERSION } from './dice-sniper-pack.mjs';
 import { startControlServer } from './control-server.mjs';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -92,15 +92,26 @@ async function main() {
     if (addedNew) limboStore.saveStrategies(limboStrategies);
   }
 
-  // Inicializa estratégias do Dice (Pack 10 Dual-Side validado nas 22k rodadas reais)
+  // Inicializa estratégias do Dice (v2: Opção A 5x Soro Híbrido ativa + Pack v1.0 mantido como backup OFF)
   let diceStrategies = diceStore.getStrategies();
-  const dicePackFirstInstall = !diceStrategies || diceStrategies.length === 0;
-  if (dicePackFirstInstall) {
-    diceStrategies = WOLFBET_DICE_PACK.map(s => ({ ...s }));
+  const savedDiceVersion = diceStore.getSetting('dice_pack_version');
+  if (!diceStrategies || diceStrategies.length === 0 || savedDiceVersion !== DICE_PACK_VERSION) {
+    // Monta a Opção A ativa no topo + mantém todas as anteriores salvas como backup (active: false)
+    const canonicalIds = new Set(WOLFBET_DICE_PACK.map(s => s.id));
+    const customExtras = Array.isArray(diceStrategies)
+      ? diceStrategies.filter(s => !canonicalIds.has(s.id)).map(s => ({ ...s, active: false }))
+      : [];
+    diceStrategies = [
+      ...WOLFBET_DICE_PACK.map(s => ({ ...s })),
+      ...customExtras
+    ];
     diceStore.saveStrategies(diceStrategies);
-    // Na primeira instalação do Pack Dice, ativa automaticamente o modo Sniper do Dice!
+    // Limpa memória de gales das estratégias antigas desativadas para reaquecer secas limpas com as últimas 1.000 rodadas
+    diceStore.setSetting('sniper_memory', null);
+    diceStore.setSetting('dice_pack_version', DICE_PACK_VERSION);
     diceCfg.mode = 'sniper';
     diceStore.setSetting('runtime_config', { ...diceCfg });
+    console.log(`[Dice Pack] 🚀 Migrado para ${DICE_PACK_VERSION}: Opção A Híbrida ATIVA + ${diceStrategies.length - 1} estratégias salvas como BACKUP (OFF).`);
   } else {
     const existingDiceIds = new Set(diceStrategies.map(s => s.id));
     let addedDice = false;
@@ -190,6 +201,9 @@ async function main() {
 
   let running = Boolean(getActiveCfg().running);
   let balance = await getCurrencyBalance(getActiveCfg().currency);
+  if (diceSniper && typeof diceSniper.setLiveBalance === 'function') {
+    diceSniper.setLiveBalance(balance);
+  }
   let sessionStartBal = balance;
   let sessionRounds = 0;
   let sessionPnl = 0;
@@ -269,6 +283,7 @@ async function main() {
           limboStore.setSetting('active_game', activeGame);
           const nextCfg = getActiveCfg();
           balance = await getCurrencyBalance(nextCfg.currency);
+          if (diceSniper && typeof diceSniper.setLiveBalance === 'function') diceSniper.setLiveBalance(balance);
           sessionStartBal = balance;
           sessionRounds = 0;
           sessionPnl = 0;
@@ -310,7 +325,10 @@ async function main() {
         if (updates.mode === 'collect' || updates.mode === 'sniper') {
           cfg.mode = updates.mode;
           if (activeGame === 'limbo') limboSniper = cfg.mode === 'sniper' ? makeLimboSniper() : null;
-          else diceSniper = (cfg.mode === 'sniper' && diceStrategies.length > 0) ? makeDiceSniper() : null;
+          else {
+            diceSniper = (cfg.mode === 'sniper' && diceStrategies.length > 0) ? makeDiceSniper() : null;
+            if (diceSniper && balance > 0) diceSniper.setLiveBalance(balance);
+          }
         }
         if (updates.currency) {
           cfg.currency = String(updates.currency).toLowerCase();
@@ -488,7 +506,7 @@ async function main() {
 
       if (roundSniper) {
         const wasRecovery = roundSniper.isInRecovery();
-        roundSniper.onRoundResult(rawVal, balance);
+        roundSniper.onRoundResult(rawVal, balance, profit);
         if (wasRecovery && !roundSniper.isInRecovery()) {
           sessionStartBal = balance;
           console.log(`[Sniper ✅][${roundGame.toUpperCase()}] Sistema melhorou (2 Greens)! Retomando Snipers a partir de ${balance}`);
