@@ -110,12 +110,10 @@ async function main() {
     diceStore.setSetting('sniper_memory', null);
     diceStore.setSetting('dice_pack_version', DICE_PACK_VERSION);
     diceCfg.mode = 'sniper';
-    // Pré-configura o Trailing Stop Global de $15 do topo caso ainda esteja em 0
-    if (!diceCfg.stopLossAmount || Number(diceCfg.stopLossAmount) <= 0) {
-      diceCfg.stopLossAmount = 15;
-    }
+    // Desativa o Stop Loss Global na virada para 0.25x Sem Stops
+    diceCfg.stopLossAmount = 0;
     diceStore.setSetting('runtime_config', { ...diceCfg });
-    console.log(`[Dice Pack] 🚀 Migrado para ${DICE_PACK_VERSION}: 6 Sombras ATIVAS (Stop ~$5) + Trailing Stop Global $${diceCfg.stopLossAmount} + ${diceStrategies.length - 6} BACKUP (OFF).`);
+    console.log(`[Dice Pack] 🚀 Migrado para ${DICE_PACK_VERSION}: 6 Sombras ATIVAS (Bet 0.25x • Sem Stops) + ${diceStrategies.length - 6} BACKUP (OFF).`);
   } else {
     const existingDiceIds = new Set(diceStrategies.map(s => s.id));
     let addedDice = false;

@@ -7,7 +7,7 @@
 //      bateu o limite -> aceita a perda pequena, deixa a estratégia descansar e reseta tudo para $0.0008 interno (impossível virar bola de neve).
 // As 10 estratégias originais do Pack v1.0 continuam salvas abaixo como BACKUP (active: false).
 
-export const DICE_PACK_VERSION = 'v3_1_opt3_5usd_trailing15';
+export const DICE_PACK_VERSION = 'v3_2_opt3_025x_nostop';
 
 export const WOLFBET_DICE_PACK = [
   // ==========================================================================
@@ -15,34 +15,34 @@ export const WOLFBET_DICE_PACK = [
   // ==========================================================================
   {
     id: 'dc_sh_3x_010',
-    name: '👻 3x Sombra ($0.10 int → 1-Win Curto • Stop 10t / 6%)',
+    name: '👻 3x Sombra ($0.10 int → 1-Win Curto • Bet 0.25x • Sem Stop)',
     type: 'shadow_sniper',
     galeMode: 'shadow_sniper',
     target: 3,
     triggerTarget: 3,
     betTarget: 3,
     threshold: 9,
-    maxEntries: 5,             // tiros por lote
+    maxEntries: 5,
     virtBase: 0.0008,
     virtGalePct: 26.0,
     virtWindow: 5,
     virtTargetW: 4,
-    triggerVirtBet: 0.100,     // só ativa aposta real quando a bet interna chega em $0.10
-    realStartPct: 0.045,       // $0.045 iniciais em banca de $100
-    galePct: 51.0,             // gale real p/ 1 Win Curto, lucra e para na hora!
+    triggerVirtBet: 0.100,
+    realStartPct: 0.01125,     // 0.25x de 0.045%
+    galePct: 51.0,
     realTargetWins: 1,
     realSoroPct: 0,
     realOverrideMult: 1.0,
-    maxTotalShots: 10,         // Stop por tiros reais: máx 10 tiros (~-$5.35 em $100)
-    maxCycleLossPct: 6.0,      // Stop Loss financeiro da estratégia: máx 6% da banca no ciclo -> reseta e deixa de lado!
-    cooldownSpins: 40,
+    maxTotalShots: 0,          // 0 = Sem Stop de tiros (vai até bater)
+    maxCycleLossPct: 0,        // 0 = Sem Stop financeiro do ciclo
+    cooldownSpins: 0,
     baseBetFactor: 1.0,
     condition: 'always',
     active: true
   },
   {
     id: 'dc_sh_4x_010',
-    name: '👻 4x Sombra ($0.10 int → SubGale+Override • Stop 22t / 9.6%)',
+    name: '👻 4x Sombra ($0.10 int → SubGale+Override • Bet 0.25x • Sem Stop)',
     type: 'shadow_sniper',
     galeMode: 'shadow_sniper',
     target: 4,
@@ -55,21 +55,21 @@ export const WOLFBET_DICE_PACK = [
     virtWindow: 6,
     virtTargetW: 4,
     triggerVirtBet: 0.100,
-    realStartPct: 0.030,       // $0.030 iniciais em banca de $100
+    realStartPct: 0.00750,     // 0.25x de 0.030%
     galePct: 22.0,
     realTargetWins: 2,
     realSoroPct: -20.0,
-    realOverrideMult: 2.5,     // se bet real >= 2.5x inicial e ciclo real > $0 -> para no 1º win!
-    maxTotalShots: 22,         // Stop por tiros reais: máx 22 tiros
-    maxCycleLossPct: 9.6,      // Stop Loss individual (~-$5.00 em banca de $52) -> reseta e deixa de lado!
-    cooldownSpins: 50,
+    realOverrideMult: 2.5,
+    maxTotalShots: 0,
+    maxCycleLossPct: 0,
+    cooldownSpins: 0,
     baseBetFactor: 1.0,
     condition: 'always',
     active: true
   },
   {
     id: 'dc_sh_8x_002',
-    name: '👻 8x Sombra ($0.02 int → SubGale+Override • Stop 40t / 9.6%)',
+    name: '👻 8x Sombra ($0.02 int → SubGale+Override • Bet 0.25x • Sem Stop)',
     type: 'shadow_sniper',
     galeMode: 'shadow_sniper',
     target: 8,
@@ -82,21 +82,21 @@ export const WOLFBET_DICE_PACK = [
     virtWindow: 12,
     virtTargetW: 3,
     triggerVirtBet: 0.020,
-    realStartPct: 0.025,       // $0.025 iniciais em banca de $100
+    realStartPct: 0.00625,     // 0.25x de 0.025%
     galePct: 10.5,
     realTargetWins: 2,
     realSoroPct: -20.0,
     realOverrideMult: 2.5,
-    maxTotalShots: 40,         // Stop por tiros reais: máx 40 tiros
-    maxCycleLossPct: 9.6,      // Stop Loss individual (~-$5.00 em banca de $52) -> reseta e deixa de lado!
-    cooldownSpins: 60,
+    maxTotalShots: 0,
+    maxCycleLossPct: 0,
+    cooldownSpins: 0,
     baseBetFactor: 1.0,
     condition: 'always',
     active: true
   },
   {
     id: 'dc_sh_15x_003',
-    name: '👻 15x Sombra ($0.03 int → 1-Win Curto • Stop 52t / 9.6%)',
+    name: '👻 15x Sombra ($0.03 int → 1-Win Curto • Bet 0.25x • Sem Stop)',
     type: 'shadow_sniper',
     galeMode: 'shadow_sniper',
     target: 15,
@@ -109,21 +109,21 @@ export const WOLFBET_DICE_PACK = [
     virtWindow: 20,
     virtTargetW: 3,
     triggerVirtBet: 0.030,
-    realStartPct: 0.018,       // $0.018 iniciais em banca de $100
+    realStartPct: 0.00450,     // 0.25x de 0.018%
     galePct: 7.3,
-    realTargetWins: 1,         // 1 Win Curto -> lucra e para na hora!
+    realTargetWins: 1,
     realSoroPct: 0,
     realOverrideMult: 1.0,
-    maxTotalShots: 52,         // Stop por tiros reais: máx 52 tiros
-    maxCycleLossPct: 9.6,      // Stop Loss individual (~-$5.00 em banca de $52) -> reseta e deixa de lado!
-    cooldownSpins: 80,
+    maxTotalShots: 0,
+    maxCycleLossPct: 0,
+    cooldownSpins: 0,
     baseBetFactor: 1.0,
     condition: 'always',
     active: true
   },
   {
     id: 'dc_sh_30x_005',
-    name: '👻 30x Sombra ($0.05 int → 1-Win Curto • Stop 75t / 9.6%)',
+    name: '👻 30x Sombra ($0.05 int → 1-Win Curto • Bet 0.25x • Sem Stop)',
     type: 'shadow_sniper',
     galeMode: 'shadow_sniper',
     target: 30,
@@ -136,21 +136,21 @@ export const WOLFBET_DICE_PACK = [
     virtWindow: 36,
     virtTargetW: 2,
     triggerVirtBet: 0.050,
-    realStartPct: 0.035,       // $0.035 iniciais em banca de $100
+    realStartPct: 0.00875,     // 0.25x de 0.035%
     galePct: 3.5,
-    realTargetWins: 1,         // 1 Win Curto -> lucra e para na hora!
+    realTargetWins: 1,
     realSoroPct: 0,
     realOverrideMult: 1.0,
-    maxTotalShots: 75,         // Stop por tiros reais: máx 75 tiros
-    maxCycleLossPct: 9.6,      // Stop Loss individual (~-$5.00 em banca de $52) -> reseta e deixa de lado!
-    cooldownSpins: 120,
+    maxTotalShots: 0,
+    maxCycleLossPct: 0,
+    cooldownSpins: 0,
     baseBetFactor: 1.0,
     condition: 'always',
     active: true
   },
   {
     id: 'dc_sh_50x_012',
-    name: '👻 50x Sombra ($0.012 int → SubGale+Override • Stop 190t / 9.5%)',
+    name: '👻 50x Sombra ($0.012 int → SubGale+Override • Bet 0.25x • Sem Stop)',
     type: 'shadow_sniper',
     galeMode: 'shadow_sniper',
     target: 50,
@@ -163,14 +163,14 @@ export const WOLFBET_DICE_PACK = [
     virtWindow: 60,
     virtTargetW: 2,
     triggerVirtBet: 0.012,
-    realStartPct: 0.008,       // $0.008 iniciais em banca de $100
+    realStartPct: 0.00200,     // 0.25x de 0.008%
     galePct: 1.55,
     realTargetWins: 2,
     realSoroPct: -20.0,
     realOverrideMult: 2.5,
-    maxTotalShots: 190,        // Stop por tiros reais: máx 190 tiros (~-$9.08 em $100)
-    maxCycleLossPct: 9.5,      // Stop Loss financeiro do ciclo -> reseta e deixa de lado!
-    cooldownSpins: 200,
+    maxTotalShots: 0,
+    maxCycleLossPct: 0,
+    cooldownSpins: 0,
     baseBetFactor: 1.0,
     condition: 'always',
     active: true
@@ -402,7 +402,7 @@ function makeDiceState(def) {
       betTarget: Number(def.betTarget || def.target || 2),
       triggerTarget: Number(def.triggerTarget || def.target || 2),
       maxEntries: Number(def.maxEntries || 5),
-      maxTotalShots: Number(def.maxTotalShots || def.maxEntries || 5),
+      maxTotalShots: def.maxTotalShots !== undefined ? Number(def.maxTotalShots) : Number(def.maxEntries || 5),
       active: def.active !== false
     },
     dU: 0,
@@ -455,9 +455,9 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
 
   function calcShadowRealBase(def) {
     const b = Number(liveBalance || 0);
-    const pct = Number(def.realStartPct || 0.02);
+    const pct = Number(def.realStartPct || 0.005);
     if (b > 0) {
-      return Math.max(0.00000256, Number((b * (pct / 100)).toFixed(6)));
+      return Math.max(0.00000256, Number((b * (pct / 100)).toFixed(8)));
     }
     return Math.max(0.00000256, Number((sniperBaseBet * (def.baseBetFactor || 1)).toFixed(8)));
   }
@@ -675,7 +675,8 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
         states: states.map(s => {
           const isSh = s.def.type === 'shadow_sniper';
           const refB = s.sh.cycleRefBal > 0 ? s.sh.cycleRefBal : liveBalance;
-          const stopUsd = isSh && refB > 0 ? refB * (Number(s.def.maxCycleLossPct || 10) / 100) : 0;
+          const lossPct = Number(s.def.maxCycleLossPct ?? 0);
+          const stopUsd = isSh && refB > 0 && lossPct > 0 ? refB * (lossPct / 100) : 0;
           return {
             id: s.def.id,
             name: s.def.name,
@@ -778,8 +779,9 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
           sh.realPnl += prof;
 
           const refB = sh.cycleRefBal > 0 ? sh.cycleRefBal : Math.max(1, liveBalance);
-          const maxLossUsd = refB * (Number(def.maxCycleLossPct || 10) / 100);
-          const maxShots = Number(def.maxTotalShots || 40);
+          const lossPct = Number(def.maxCycleLossPct ?? 0);
+          const maxLossUsd = lossPct > 0 ? refB * (lossPct / 100) : 0;
+          const maxShots = Number(def.maxTotalShots ?? 0);
 
           if (won) {
             sh.realWins++;
@@ -804,7 +806,7 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
               activeSniper = null;
             } else {
               const soroPct = Number(def.realSoroPct ?? -20);
-              const nextBet = Math.max(sh.realBase, Number((stake * (1 + soroPct / 100)).toFixed(6)));
+              const nextBet = Math.max(sh.realBase, Number((stake * (1 + soroPct / 100)).toFixed(8)));
               sh.realBet = nextBet;
               pushEvent({
                 type: 'WIN',
@@ -823,13 +825,12 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
               }
             }
           } else {
-            // DERROTA NO MODO REAL -> CHECA DUPLO STOP LOSS (POR TIROS E POR PERDA $ DO CICLO)!
-            const nextBet = Number((stake * (1 + Number(def.galePct || 10) / 100)).toFixed(6));
-            const hitShotStop = sh.realShots >= maxShots;
-            const hitDollarStop = sh.realPnl <= -maxLossUsd;
-            const nextExceedsBalance = liveBalance > 0 && nextBet > liveBalance * 0.25;
+            // DERROTA NO MODO REAL -> CHECA STOP APENAS SE ESTIVER ATIVO (> 0)
+            const nextBet = Number((stake * (1 + Number(def.galePct || 10) / 100)).toFixed(8));
+            const hitShotStop = maxShots > 0 && sh.realShots >= maxShots;
+            const hitDollarStop = maxLossUsd > 0 && sh.realPnl <= -maxLossUsd;
 
-            if (hitShotStop || hitDollarStop || nextExceedsBalance) {
+            if (hitShotStop || hitDollarStop) {
               const acceptedLoss = sh.realPnl;
               sh.stops++;
               st.consecLoss++;
