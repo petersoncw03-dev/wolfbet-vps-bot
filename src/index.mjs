@@ -98,22 +98,22 @@ async function main() {
   if (!diceStrategies || diceStrategies.length === 0 || savedDiceVersion !== DICE_PACK_VERSION) {
     // Substitui a Opção A anterior (dc_5x_hibrido_pd1) pelas 6 Sombras da Opção 3 e preserva todas as backups (OFF)
     const canonicalIds = new Set(WOLFBET_DICE_PACK.map(s => s.id));
+    const oldDroppedIds = new Set(['dc_5x_hibrido_pd1', 'dc_sh_3x_010', 'dc_sh_4x_010', 'dc_sh_8x_002', 'dc_sh_15x_003', 'dc_sh_30x_005', 'dc_sh_50x_012']);
     const customExtras = Array.isArray(diceStrategies)
-      ? diceStrategies.filter(s => !canonicalIds.has(s.id) && s.id !== 'dc_5x_hibrido_pd1').map(s => ({ ...s, active: false }))
+      ? diceStrategies.filter(s => !canonicalIds.has(s.id) && !oldDroppedIds.has(s.id)).map(s => ({ ...s, active: false }))
       : [];
     diceStrategies = [
       ...WOLFBET_DICE_PACK.map(s => ({ ...s })),
       ...customExtras
     ];
     diceStore.saveStrategies(diceStrategies);
-    // Zera qualquer memória antiga travada para começar 100% limpo com as 6 Sombras Internas
+    // Zera qualquer memória antiga travada (ex.: $29.72 da 3x) para começar 100% limpo no COMBO 2A!
     diceStore.setSetting('sniper_memory', null);
     diceStore.setSetting('dice_pack_version', DICE_PACK_VERSION);
     diceCfg.mode = 'sniper';
-    // Desativa o Stop Loss Global na virada para 0.25x Sem Stops
     diceCfg.stopLossAmount = 0;
     diceStore.setSetting('runtime_config', { ...diceCfg });
-    console.log(`[Dice Pack] 🚀 Migrado para ${DICE_PACK_VERSION}: 6 Sombras ATIVAS (Bet 0.25x • Sem Stops) + ${diceStrategies.length - 6} BACKUP (OFF).`);
+    console.log(`[Dice Pack] 🚀 Migrado para ${DICE_PACK_VERSION}: COMBO 2A (30x + 50x Direto) ATIVO + ${diceStrategies.length - 2} BACKUP (OFF).`);
   } else {
     const existingDiceIds = new Set(diceStrategies.map(s => s.id));
     let addedDice = false;

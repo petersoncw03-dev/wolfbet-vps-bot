@@ -1,146 +1,32 @@
-// Pack Elite Wolfbet DICE v3.0 — OPÇÃO 3: 6 SOMBRAS INTERNAS + STOP LOSS RESET AUTOMÁTICO
-// Substitui a Opção A anterior pelas 6 estratégias de Sombra Interna (3x, 4x, 8x, 15x, 30x, 50x) com:
-//   1) Desgaste inicial 100% interno na memória (começando em $0.0008 virtual, sem gastar saldo real);
-//   2) Entrada em valor real (centavos proporcionais à banca) somente após atingir o gatilho interno ideal de cada alvo;
-//   3) Foco em Wins Curtos / Override rápido: lucrou no ciclo real -> reseta imediatamente para sombra $0.0008;
-//   4) Duplo Stop Loss por Estratégia (por limite de tiros reais E por perda máxima % do ciclo) + Cooldown ("deixa de lado"):
-//      bateu o limite -> aceita a perda pequena, deixa a estratégia descansar e reseta tudo para $0.0008 interno (impossível virar bola de neve).
+// Pack Elite Wolfbet DICE v4.0 — COMBO 2A: 30x DIRETO + 50x DIRETO (Calibrado p/ Max DD <= 10% em $50)
+// Apenas 2 estratégias limpas que não brigam pelo canal e escalam automaticamente pela % da banca a cada novo ciclo!
+//   1) 30x Direto: Seca>=90r | Lote 30t | Gale +2.0% | 3W <= 35e | Soro 0% | Override 12x | Bet 0.00053% banca
+//   2) 50x Direto: Seca>=160r| Lote 30t | Gale +1.7% | 3W <= 60e | Soro 0% | Override 8x  | Bet 0.00056% banca
 // As 10 estratégias originais do Pack v1.0 continuam salvas abaixo como BACKUP (active: false).
 
-export const DICE_PACK_VERSION = 'v3_2_opt3_025x_nostop';
+export const DICE_PACK_VERSION = 'v4_combo2a_30x_50x_direto';
 
 export const WOLFBET_DICE_PACK = [
   // ==========================================================================
-  // 🚀 OPÇÃO 3 ATIVA: 6 SOMBRAS INTERNAS + STOP LOSS RESET (184.449 GIROS REAIS)
+  // 🏆 COMBO 2A ATIVO (30x DIRETO + 50x DIRETO • MAX DD $4.89 / 6.6% EM $50!)
   // ==========================================================================
   {
-    id: 'dc_sh_3x_010',
-    name: '👻 3x Sombra ($0.10 int → 1-Win Curto • Bet 0.25x • Sem Stop)',
+    id: 'dc_c2a_30x_direto',
+    name: '🔥 30x Direto (90r → 30t • Gale +2.0% • 3W<=35e • Ov 12x)',
     type: 'shadow_sniper',
     galeMode: 'shadow_sniper',
-    target: 3,
-    triggerTarget: 3,
-    betTarget: 3,
-    threshold: 9,
-    maxEntries: 5,
-    virtBase: 0.0008,
-    virtGalePct: 26.0,
-    virtWindow: 5,
-    virtTargetW: 4,
-    triggerVirtBet: 0.100,
-    realStartPct: 0.01125,     // 0.25x de 0.045%
-    galePct: 51.0,
-    realTargetWins: 1,
-    realSoroPct: 0,
-    realOverrideMult: 1.0,
-    maxTotalShots: 0,          // 0 = Sem Stop de tiros (vai até bater)
-    maxCycleLossPct: 0,        // 0 = Sem Stop financeiro do ciclo
-    cooldownSpins: 0,
-    baseBetFactor: 1.0,
-    condition: 'always',
-    active: true
-  },
-  {
-    id: 'dc_sh_4x_010',
-    name: '👻 4x Sombra ($0.10 int → SubGale+Override • Bet 0.25x • Sem Stop)',
-    type: 'shadow_sniper',
-    galeMode: 'shadow_sniper',
-    target: 4,
-    triggerTarget: 4,
-    betTarget: 4,
-    threshold: 12,
-    maxEntries: 6,
-    virtBase: 0.0008,
-    virtGalePct: 19.0,
-    virtWindow: 6,
-    virtTargetW: 4,
-    triggerVirtBet: 0.100,
-    realStartPct: 0.00750,     // 0.25x de 0.030%
-    galePct: 22.0,
-    realTargetWins: 2,
-    realSoroPct: -20.0,
-    realOverrideMult: 2.5,
-    maxTotalShots: 0,
-    maxCycleLossPct: 0,
-    cooldownSpins: 0,
-    baseBetFactor: 1.0,
-    condition: 'always',
-    active: true
-  },
-  {
-    id: 'dc_sh_8x_002',
-    name: '👻 8x Sombra ($0.02 int → SubGale+Override • Bet 0.25x • Sem Stop)',
-    type: 'shadow_sniper',
-    galeMode: 'shadow_sniper',
-    target: 8,
-    triggerTarget: 8,
-    betTarget: 8,
-    threshold: 23,
-    maxEntries: 8,
-    virtBase: 0.0008,
-    virtGalePct: 9.0,
-    virtWindow: 12,
-    virtTargetW: 3,
-    triggerVirtBet: 0.020,
-    realStartPct: 0.00625,     // 0.25x de 0.025%
-    galePct: 10.5,
-    realTargetWins: 2,
-    realSoroPct: -20.0,
-    realOverrideMult: 2.5,
-    maxTotalShots: 0,
-    maxCycleLossPct: 0,
-    cooldownSpins: 0,
-    baseBetFactor: 1.0,
-    condition: 'always',
-    active: true
-  },
-  {
-    id: 'dc_sh_15x_003',
-    name: '👻 15x Sombra ($0.03 int → 1-Win Curto • Bet 0.25x • Sem Stop)',
-    type: 'shadow_sniper',
-    galeMode: 'shadow_sniper',
-    target: 15,
-    triggerTarget: 15,
-    betTarget: 15,
-    threshold: 45,
-    maxEntries: 12,
-    virtBase: 0.0008,
-    virtGalePct: 4.5,
-    virtWindow: 20,
-    virtTargetW: 3,
-    triggerVirtBet: 0.030,
-    realStartPct: 0.00450,     // 0.25x de 0.018%
-    galePct: 7.3,
-    realTargetWins: 1,
-    realSoroPct: 0,
-    realOverrideMult: 1.0,
-    maxTotalShots: 0,
-    maxCycleLossPct: 0,
-    cooldownSpins: 0,
-    baseBetFactor: 1.0,
-    condition: 'always',
-    active: true
-  },
-  {
-    id: 'dc_sh_30x_005',
-    name: '👻 30x Sombra ($0.05 int → 1-Win Curto • Bet 0.25x • Sem Stop)',
-    type: 'shadow_sniper',
-    galeMode: 'shadow_sniper',
+    useShadow: false,          // Entra direto na seca (sem Sombra virtual!)
     target: 30,
     triggerTarget: 30,
     betTarget: 30,
     threshold: 90,
-    maxEntries: 20,
-    virtBase: 0.0008,
-    virtGalePct: 2.2,
-    virtWindow: 36,
-    virtTargetW: 2,
-    triggerVirtBet: 0.050,
-    realStartPct: 0.00875,     // 0.25x de 0.035%
-    galePct: 3.5,
-    realTargetWins: 1,
-    realSoroPct: 0,
-    realOverrideMult: 1.0,
+    maxEntries: 30,            // Máx 30 tiros por lote
+    realStartPct: 0.00053,     // 0.00053% da banca (~$0.000265 em $50)
+    galePct: 2.0,              // Sub-Gale suave +2.0%
+    realTargetWins: 3,         // Reseta com 3 wins próximos (<= 35 tiros) e ciclo > $0
+    maxShotsBetweenWins: 35,
+    realSoroPct: 0,            // Mantém a bet conquistada até fechar o cluster
+    realOverrideMult: 12.0,    // Se bet >= 12x a bet inicial e ciclo > $0 -> reseta na hora!
     maxTotalShots: 0,
     maxCycleLossPct: 0,
     cooldownSpins: 0,
@@ -149,25 +35,22 @@ export const WOLFBET_DICE_PACK = [
     active: true
   },
   {
-    id: 'dc_sh_50x_012',
-    name: '👻 50x Sombra ($0.012 int → SubGale+Override • Bet 0.25x • Sem Stop)',
+    id: 'dc_c2a_50x_direto',
+    name: '💎 50x Direto (160r → 30t • Gale +1.7% • 3W<=60e • Ov 8x)',
     type: 'shadow_sniper',
     galeMode: 'shadow_sniper',
+    useShadow: false,          // Entra direto na seca (sem Sombra virtual!)
     target: 50,
     triggerTarget: 50,
     betTarget: 50,
     threshold: 160,
-    maxEntries: 30,
-    virtBase: 0.0008,
-    virtGalePct: 1.3,
-    virtWindow: 60,
-    virtTargetW: 2,
-    triggerVirtBet: 0.012,
-    realStartPct: 0.00200,     // 0.25x de 0.008%
-    galePct: 1.55,
-    realTargetWins: 2,
-    realSoroPct: -20.0,
-    realOverrideMult: 2.5,
+    maxEntries: 30,            // Máx 30 tiros por lote
+    realStartPct: 0.00056,     // 0.00056% da banca (~$0.000280 em $50)
+    galePct: 1.7,              // Sub-Gale suave +1.7%
+    realTargetWins: 3,         // Reseta com 3 wins próximos (<= 60 tiros) e ciclo > $0
+    maxShotsBetweenWins: 60,
+    realSoroPct: 0,            // Mantém a bet conquistada até fechar o cluster
+    realOverrideMult: 8.0,     // Se bet >= 8x a bet inicial e ciclo > $0 -> reseta na hora!
     maxTotalShots: 0,
     maxCycleLossPct: 0,
     cooldownSpins: 0,
@@ -369,6 +252,7 @@ export function didWinDiceRoll(roll, rule, target) {
 
 function makeShadowObj(def) {
   const vb = Number(def.virtBase || 0.0008);
+  const direct = def.useShadow === false;
   return {
     virtBet: vb,
     virtPnl: 0,
@@ -377,12 +261,13 @@ function makeShadowObj(def) {
     inVirtBatch: false,
     vShots: 0,
     vRule: 'under',
-    realOn: false,
+    realOn: direct,
     realBet: 0,
     realBase: 0,
     realPnl: 0,
     realShots: 0,
     realWins: 0,
+    shotsSinceWin: 0,
     cycleRefBal: 0,
     lockedSide: null,
     cooldownLeft: 0,
@@ -464,18 +349,20 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
 
   function resetShadowCycle(st, isStopLoss = false) {
     const vb = Number(st.def.virtBase || 0.0008);
+    const direct = st.def.useShadow === false;
     st.sh.virtBet = vb;
     st.sh.virtPnl = 0;
     st.sh.virtCW = 0;
     st.sh.virtSinceW = 0;
     st.sh.inVirtBatch = false;
     st.sh.vShots = 0;
-    st.sh.realOn = false;
+    st.sh.realOn = direct;
     st.sh.realBet = 0;
     st.sh.realBase = 0;
     st.sh.realPnl = 0;
     st.sh.realShots = 0;
     st.sh.realWins = 0;
+    st.sh.shotsSinceWin = 0;
     st.sh.cycleRefBal = 0;
     st.sh.lockedSide = null;
     // Deu perca (Stop Loss): deixa a estratégia de lado descansando por cooldownSpins giros!
@@ -603,6 +490,7 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
             realPnl: Number(m.sh.realPnl || 0),
             realShots: Number(m.sh.realShots || 0),
             realWins: Number(m.sh.realWins || 0),
+            shotsSinceWin: Number(m.sh.shotsSinceWin || 0),
             cycleRefBal: Number(m.sh.cycleRefBal || 0),
             lockedSide: (m.sh.lockedSide === 'under' || m.sh.lockedSide === 'over') ? m.sh.lockedSide : null,
             cooldownLeft: Number(m.sh.cooldownLeft || 0),
@@ -784,10 +672,17 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
           const maxShots = Number(def.maxTotalShots ?? 0);
 
           if (won) {
-            sh.realWins++;
+            const maxBetween = Number(def.maxShotsBetweenWins || 0);
+            if (maxBetween > 0) {
+              if (sh.realWins === 0 || sh.shotsSinceWin <= maxBetween) sh.realWins++;
+              else sh.realWins = 1;
+              sh.shotsSinceWin = 0;
+            } else {
+              sh.realWins++;
+            }
             const targetW = Number(def.realTargetWins || 1);
             const ovMult = Number(def.realOverrideMult || 2.5);
-            const hitOverride = stake >= sh.realBase * ovMult && sh.realPnl > 0;
+            const hitOverride = ovMult > 0 && stake >= sh.realBase * ovMult && sh.realPnl > 0;
 
             if ((sh.realWins >= targetW && sh.realPnl > 0) || hitOverride) {
               const closedPnl = sh.realPnl;
@@ -826,6 +721,11 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
             }
           } else {
             // DERROTA NO MODO REAL -> CHECA STOP APENAS SE ESTIVER ATIVO (> 0)
+            const maxBetween = Number(def.maxShotsBetweenWins || 0);
+            if (maxBetween > 0) {
+              sh.shotsSinceWin++;
+              if (sh.shotsSinceWin > maxBetween) sh.realWins = 0;
+            }
             const nextBet = Number((stake * (1 + Number(def.galePct || 10) / 100)).toFixed(8));
             const hitShotStop = maxShots > 0 && sh.realShots >= maxShots;
             const hitDollarStop = maxLossUsd > 0 && sh.realPnl <= -maxLossUsd;
@@ -963,10 +863,10 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
         }
       }
 
-      // 2. Processa o MODO SOMBRA INTERNO (memória virtual, sem apostar dinheiro real!) de todas as shadow_sniper ativas
+      // 2. Processa o MODO SOMBRA INTERNO (apenas estratégias com useShadow !== false!)
       for (const st of states) {
         const def = st.def;
-        if (def.active === false || def.type !== 'shadow_sniper') continue;
+        if (def.active === false || def.type !== 'shadow_sniper' || def.useShadow === false) continue;
         if (def.id === handledRealStratId || st.sh.realOn) continue;
 
         if (st.sh.cooldownLeft > 0) {
@@ -1054,10 +954,10 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
         if (didWinDiceRoll(r, 'over', def.triggerTarget)) st.tO = 0; else st.tO++;
       }
 
-      // 5. Arma próximos lotes virtuais (Sombra Interna) nas estratégias shadow_sniper em observação
+      // 5. Arma próximos lotes virtuais (apenas estratégias com useShadow !== false!)
       for (const st of states) {
         const def = st.def;
-        if (def.active === false || def.type !== 'shadow_sniper') continue;
+        if (def.active === false || def.type !== 'shadow_sniper' || def.useShadow === false) continue;
         if (st.sh.realOn || st.sh.inVirtBatch || st.sh.cooldownLeft > 0) continue;
 
         let rule = null;
