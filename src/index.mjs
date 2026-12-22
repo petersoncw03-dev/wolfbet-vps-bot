@@ -113,7 +113,7 @@ async function main() {
     diceCfg.mode = 'sniper';
     diceCfg.stopLossAmount = 0;
     diceStore.setSetting('runtime_config', { ...diceCfg });
-    console.log(`[Dice Pack] 🚀 Migrado para ${DICE_PACK_VERSION}: COMBO 2A (30x + 50x Direto) ATIVO + ${diceStrategies.length - 2} BACKUP (OFF).`);
+    console.log(`[Dice Pack] 🚀 Migrado para ${DICE_PACK_VERSION}: SÓ 50x Direto ATIVO + ${diceStrategies.length - 1} PAUSADAS/BACKUP (OFF).`);
   } else {
     const existingDiceIds = new Set(diceStrategies.map(s => s.id));
     let addedDice = false;

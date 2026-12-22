@@ -1,18 +1,17 @@
-// Pack Elite Wolfbet DICE v4.0 — COMBO 2A: 30x DIRETO + 50x DIRETO (Calibrado p/ Max DD <= 10% em $50)
-// Apenas 2 estratégias limpas que não brigam pelo canal e escalam automaticamente pela % da banca a cada novo ciclo!
-//   1) 30x Direto: Seca>=90r | Lote 30t | Gale +2.0% | 3W <= 35e | Soro 0% | Override 12x | Bet 0.00053% banca
-//   2) 50x Direto: Seca>=160r| Lote 30t | Gale +1.7% | 3W <= 60e | Soro 0% | Override 8x  | Bet 0.00056% banca
-// As 10 estratégias originais do Pack v1.0 continuam salvas abaixo como BACKUP (active: false).
+// Pack Elite Wolfbet DICE v5.0 — SÓ 50x DIRETO ATIVO (30x pausada por segurança!)
+// Mantém apenas a 50x Direto rodando (escalando automaticamente pela % da banca a cada novo ciclo!):
+//   • 50x Direto: Seca>=160r | Lote 30t | Gale +1.7% | 3W <= 60e | Soro 0% | Override 8x | Bet 0.00056% banca
+// A 30x Direto e as 10 estratégias originais do Pack v1.0 continuam salvas abaixo como BACKUP/PAUSADAS (active: false).
 
-export const DICE_PACK_VERSION = 'v4_combo2a_30x_50x_direto';
+export const DICE_PACK_VERSION = 'v5_solo_50x_direto';
 
 export const WOLFBET_DICE_PACK = [
   // ==========================================================================
-  // 🏆 COMBO 2A ATIVO (30x DIRETO + 50x DIRETO • MAX DD $4.89 / 6.6% EM $50!)
+  // 💎 ATIVA (SÓ 50x DIRETO • MAX DD 1.5% EM 189k / 4.2% EM 300k • L/DD 9.02!)
   // ==========================================================================
   {
     id: 'dc_c2a_30x_direto',
-    name: '🔥 30x Direto (90r → 30t • Gale +2.0% • 3W<=35e • Ov 12x)',
+    name: '⏸️ [PAUSADA] 30x Direto (90r → 30t • Gale +2.0% • 3W<=35e • Ov 12x)',
     type: 'shadow_sniper',
     galeMode: 'shadow_sniper',
     useShadow: false,          // Entra direto na seca (sem Sombra virtual!)
@@ -32,7 +31,7 @@ export const WOLFBET_DICE_PACK = [
     cooldownSpins: 0,
     baseBetFactor: 1.0,
     condition: 'always',
-    active: true
+    active: false
   },
   {
     id: 'dc_c2a_50x_direto',
