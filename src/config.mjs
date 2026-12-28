@@ -22,8 +22,16 @@ function loadEnvFile(envPath) {
 
 loadEnvFile(path.resolve(process.cwd(), '.env'));
 
+function normalizeProxyUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (/^https?:\/\//i.test(s) || /^socks/i.test(s)) return s;
+  return `http://${s}`;
+}
+
 export const config = {
   token: process.env.WOLFBET_TOKEN || '',
+  proxyUrl: normalizeProxyUrl(process.env.PROXY_URL || ''),
   currency: (process.env.CURRENCY || 'usdt').toLowerCase(),
   baseBet: Number(process.env.BASE_BET || '0.00000256'),
   sniperBaseBet: Number(process.env.SNIPER_BASE_BET || '0.0005'),

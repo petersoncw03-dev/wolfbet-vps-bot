@@ -16,6 +16,28 @@ export const rateState = {
   lastStatus: 200
 };
 
+let proxyDispatcher = null;
+let proxyChecked = false;
+
+async function getProxyDispatcher() {
+  if (proxyChecked) return proxyDispatcher;
+  proxyChecked = true;
+  if (!config.proxyUrl) {
+    console.log('[API 🌐] PROXY_URL vazio — conectando direto pelo IP da VPS.');
+    return null;
+  }
+  try {
+    const { ProxyAgent } = await import('undici');
+    proxyDispatcher = new ProxyAgent(config.proxyUrl);
+    const masked = config.proxyUrl.replace(/\/\/([^:@/]+):([^@/]+)@/, '//$1:***@');
+    console.log(`[API 🛡️] Proxy ativo: ${masked}`);
+  } catch (err) {
+    console.error('[API ❌] Falha ao iniciar ProxyAgent:', err?.message || err);
+    throw err;
+  }
+  return proxyDispatcher;
+}
+
 function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
@@ -25,12 +47,15 @@ async function request(method, path, body = null, attempt = 1) {
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(new Error('HTTP timeout (15s)')), 15000);
   try {
-    const res = await fetch(url, {
+    const dispatcher = await getProxyDispatcher();
+    const fetchOpts = {
       method,
       headers: defaultHeaders,
       body: body ? JSON.stringify(body) : undefined,
       signal: ac.signal
-    });
+    };
+    if (dispatcher) fetchOpts.dispatcher = dispatcher;
+    const res = await fetch(url, fetchOpts);
 
     const lim = res.headers.get('x-ratelimit-limit');
     const rem = res.headers.get('x-ratelimit-remaining');

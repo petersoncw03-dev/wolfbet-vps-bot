@@ -10,6 +10,9 @@
     "stats": "node src/stats.mjs",
     "export": "node src/stats.mjs --export"
   },
+  "dependencies": {
+    "undici": "^7.16.0"
+  },
   "engines": {
     "node": ">=22.5.0"
   }
