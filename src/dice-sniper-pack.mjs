@@ -35,7 +35,7 @@ export const WOLFBET_DICE_PACK = [
   },
   {
     id: 'dc_c2a_50x_direto',
-    name: '💎 50x Direto (160r → 30t • Gale +1.7% • 3W<=60e • Ov 8x)',
+    name: '💎 50x Direto (160r → 30t • Gale +1.4% • 3W<=60e • Ov 8x)',
     type: 'shadow_sniper',
     galeMode: 'shadow_sniper',
     useShadow: false,          // Entra direto na seca (sem Sombra virtual!)
@@ -44,8 +44,8 @@ export const WOLFBET_DICE_PACK = [
     betTarget: 50,
     threshold: 160,
     maxEntries: 30,            // Máx 30 tiros por lote
-    realStartPct: 0.00056,     // 0.00056% da banca (~$0.000280 em $50)
-    galePct: 1.7,              // Sub-Gale suave +1.7%
+    realStartPct: 0.00045,     // 0.00045% da banca (~$0.000225 em $50)
+    galePct: 1.4,              // Sub-Gale suave +1.4% (sobreviveu nas 3 contas!)
     realTargetWins: 3,         // Reseta com 3 wins próximos (<= 60 tiros) e ciclo > $0
     maxShotsBetweenWins: 60,
     realSoroPct: 0,            // Mantém a bet conquistada até fechar o cluster
