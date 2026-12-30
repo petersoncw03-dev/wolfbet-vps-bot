@@ -1,9 +1,8 @@
-// Pack Elite Wolfbet DICE v5.0 — SÓ 50x DIRETO ATIVO (30x pausada por segurança!)
-// Mantém apenas a 50x Direto rodando (escalando automaticamente pela % da banca a cada novo ciclo!):
-//   • 50x Direto: Seca>=160r | Lote 30t | Gale +1.7% | 3W <= 60e | Soro 0% | Override 8x | Bet 0.00056% banca
+// Pack Elite Wolfbet DICE v6.0 — 50x Limpo 160r (U+O separados + gale virtual em paralelo!)
+//   • 50x Limpo 160r: 50x+ -> Seca>=160r | Lote 30t | Gale +1.3% | 3W <= 60e | Override 8x | Bet 0.00045% banca
 // A 30x Direto e as 10 estratégias originais do Pack v1.0 continuam salvas abaixo como BACKUP/PAUSADAS (active: false).
 
-export const DICE_PACK_VERSION = 'v5_solo_50x_direto';
+export const DICE_PACK_VERSION = 'v6_solo_50x_limpo_uo_sep';
 
 export const WOLFBET_DICE_PACK = [
   // ==========================================================================
@@ -641,7 +640,13 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
             shWons: isSh ? s.sh.wons : undefined,
             shStops: isSh ? s.sh.stops : undefined,
             shCooldown: isSh ? s.sh.cooldownLeft : undefined,
-            shLockedSide: isSh ? s.sh.lockedSide : undefined
+            shLockedSide: isSh ? s.sh.lockedSide : undefined,
+            dual: s.def.independentSides && s.dual
+              ? {
+                  under: { ...s.dual.under },
+                  over: { ...s.dual.over }
+                }
+              : undefined
           };
         }),
         recentEvents: recentEvents.slice(0, 25)
