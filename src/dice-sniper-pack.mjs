@@ -35,17 +35,19 @@ export const WOLFBET_DICE_PACK = [
   },
   {
     id: 'dc_c2a_50x_direto',
-    name: '💎 50x Direto (160r → 30t • Gale +1.4% • 3W<=60e • Ov 8x)',
+    name: '💎 50x Limpo 160r (U+O sep • 30t • Gale +1.3% • 3W<=60e • Ov 8x)',
     type: 'shadow_sniper',
     galeMode: 'shadow_sniper',
-    useShadow: false,          // Entra direto na seca (sem Sombra virtual!)
+    useShadow: false,          // Entra direto após 50x+ seguido de 160r limpas
+    independentSides: true,    // ACIMA e ABAIXO totalmente separados + gale virtual em paralelo!
+    clean160: true,            // Exige 50x+ antes de começar a contar as 160r em cada lado
     target: 50,
     triggerTarget: 50,
     betTarget: 50,
     threshold: 160,
     maxEntries: 30,            // Máx 30 tiros por lote
     realStartPct: 0.00045,     // 0.00045% da banca (~$0.000225 em $50)
-    galePct: 1.4,              // Sub-Gale suave +1.4% (sobreviveu nas 3 contas!)
+    galePct: 1.3,              // Sub-Gale suave +1.3% (lucro nas 3 contas, pior DD 26%!)
     realTargetWins: 3,         // Reseta com 3 wins próximos (<= 60 tiros) e ciclo > $0
     maxShotsBetweenWins: 60,
     realSoroPct: 0,            // Mantém a bet conquistada até fechar o cluster
@@ -301,7 +303,11 @@ function makeDiceState(def) {
       over: { bet: 0, shots: 0 },
       shared: { bet: 0, shots: 0, lockedRule: null }
     },
-    sh: makeShadowObj(def)
+    sh: makeShadowObj(def),
+    dual: {
+      under: { seen50: false, dry: 0, inBatch: false, batchShots: 0, cPnl: 0, cShots: 0, cw: 0, sW: 0, base: 0, cur: 0, wons: 0 },
+      over: { seen50: false, dry: 0, inBatch: false, batchShots: 0, cPnl: 0, cShots: 0, cw: 0, sW: 0, base: 0, cur: 0, wons: 0 }
+    }
   };
 }
 
@@ -366,6 +372,22 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
     st.sh.lockedSide = null;
     // Deu perca (Stop Loss): deixa a estratégia de lado descansando por cooldownSpins giros!
     st.sh.cooldownLeft = isStopLoss ? Number(st.def.cooldownSpins || 60) : 0;
+    if (st.dual) {
+      for (const side of ['under', 'over']) {
+        st.dual[side].inBatch = false;
+        st.dual[side].batchShots = 0;
+        st.dual[side].cPnl = 0;
+        st.dual[side].cShots = 0;
+        st.dual[side].cw = 0;
+        st.dual[side].sW = 0;
+        st.dual[side].base = 0;
+        st.dual[side].cur = 0;
+        if (isStopLoss) {
+          st.dual[side].seen50 = false;
+          st.dual[side].dry = 0;
+        }
+      }
+    }
   }
 
   function getProgressMetric(st) {
@@ -381,11 +403,17 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
   }
 
   function getTotalContShots(st) {
+    if (st.def.independentSides && st.dual) {
+      return Math.max(st.dual.under.cShots, st.dual.over.cShots);
+    }
     if (st.def.type === 'shadow_sniper') return st.sh.realShots;
     return Math.max(st.mem.under.shots, st.mem.over.shots, st.mem.shared.shots);
   }
 
   function getMaxContBet(st) {
+    if (st.def.independentSides && st.dual) {
+      return Math.max(st.dual.under.cur, st.dual.over.cur);
+    }
     if (st.def.type === 'shadow_sniper') return st.sh.realOn ? st.sh.realBet : 0;
     return Math.max(st.mem.under.bet, st.mem.over.bet, st.mem.shared.bet);
   }
@@ -406,7 +434,8 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
           over: { ...st.mem.over },
           shared: { ...st.mem.shared }
         },
-        sh: { ...st.sh }
+        sh: { ...st.sh },
+        dual: st.dual ? { under: { ...st.dual.under }, over: { ...st.dual.over } } : undefined
       };
     }
     return out;
@@ -441,6 +470,12 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
           if (didWinDiceRoll(r, 'over', def.betTarget)) st.dO = 0; else st.dO++;
           if (didWinDiceRoll(r, 'under', def.triggerTarget)) st.tU = 0; else st.tU++;
           if (didWinDiceRoll(r, 'over', def.triggerTarget)) st.tO = 0; else st.tO++;
+          if (def.independentSides && st.dual) {
+            if (didWinDiceRoll(r, 'under', def.betTarget)) { st.dual.under.dry = 0; st.dual.under.seen50 = true; }
+            else { st.dual.under.dry++; }
+            if (didWinDiceRoll(r, 'over', def.betTarget)) { st.dual.over.dry = 0; st.dual.over.seen50 = true; }
+            else { st.dual.over.dry++; }
+          }
         }
       }
       notifyMemory();
@@ -498,6 +533,25 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
             stops: Number(m.sh.stops || 0)
           });
         }
+        if (m.dual && typeof m.dual === 'object' && st.dual) {
+          for (const side of ['under', 'over']) {
+            if (m.dual[side] && typeof m.dual[side] === 'object') {
+              Object.assign(st.dual[side], {
+                seen50: Boolean(m.dual[side].seen50),
+                dry: Number(m.dual[side].dry || 0),
+                inBatch: Boolean(m.dual[side].inBatch),
+                batchShots: Number(m.dual[side].batchShots || 0),
+                cPnl: Number(m.dual[side].cPnl || 0),
+                cShots: Number(m.dual[side].cShots || 0),
+                cw: Number(m.dual[side].cw || 0),
+                sW: Number(m.dual[side].sW || 0),
+                base: Number(m.dual[side].base || 0),
+                cur: Number(m.dual[side].cur || 0),
+                wons: Number(m.dual[side].wons || 0)
+              });
+            }
+          }
+        }
       }
     },
     setBaseBet(b) {
@@ -524,6 +578,7 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
           st.consecLoss = prev.consecLoss;
           st.mem = prev.mem;
           st.sh = prev.sh;
+          if (prev.dual) st.dual = prev.dual;
         }
         return st;
       });
@@ -651,7 +706,141 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
         const def = st.def;
         memoryDirty = true;
 
-        if (def.type === 'shadow_sniper') {
+        if (def.type === 'shadow_sniper' && def.independentSides && st.dual) {
+          handledRealStratId = def.id;
+          const activeRule = activeSniper.rule;
+          const otherRule = activeRule === 'under' ? 'over' : 'under';
+          const Q = exactDiceMultFor(def.betTarget);
+          const mf = 1 + Number(def.galePct || 1.3) / 100;
+          const targetW = Number(def.realTargetWins || 3);
+          const maxBetween = Number(def.maxShotsBetweenWins || 60);
+          const ovMult = Number(def.realOverrideMult || 8.0);
+          const maxShots = Number(def.maxTotalShots || 0);
+
+          // 1a. Processa o lado REAL ativo
+          const ds = st.dual[activeRule];
+          const stake = activeSniper.bet;
+          const won = didWinDiceRoll(r, activeRule, def.betTarget);
+          const prof = Number.isFinite(Number(realProfit))
+            ? Number(realProfit)
+            : (won ? stake * (Q - 1) : -stake);
+
+          ds.batchShots++;
+          ds.cShots++;
+          ds.cPnl += prof;
+          activeSniper.batchShots = ds.batchShots;
+
+          if (won) {
+            if (maxBetween > 0) {
+              if (ds.cw === 0 || ds.sW <= maxBetween) ds.cw++;
+              else ds.cw = 1;
+              ds.sW = 0;
+            } else {
+              ds.cw++;
+            }
+            ds.dry = 0;
+            ds.seen50 = true;
+          } else {
+            ds.sW++;
+            if (maxBetween > 0 && ds.sW > maxBetween) ds.cw = 0;
+            ds.cur = Math.max(0.00000256, Number((stake * mf).toFixed(8)));
+            ds.dry++;
+          }
+
+          const hitCluster = ds.cw >= targetW && ds.cPnl > 0;
+          const hitOverride = ovMult > 0 && ds.base > 0 && stake >= ds.base * ovMult && ds.cPnl > 0;
+
+          if (hitCluster || hitOverride) {
+            const closedPnl = ds.cPnl;
+            ds.wons++;
+            pushEvent({
+              type: 'WIN',
+              strategyId: def.id,
+              strategyName: `${def.name} [${activeRule.toUpperCase()} • +$${closedPnl.toFixed(4)}]`,
+              target: def.betTarget,
+              bet: stake,
+              shot: ds.cShots,
+              maxEntries: maxShots,
+              mult: r
+            });
+            ds.inBatch = false;
+            ds.batchShots = 0;
+            ds.cPnl = 0;
+            ds.cShots = 0;
+            ds.cw = 0;
+            ds.sW = 0;
+            ds.base = 0;
+            ds.cur = 0;
+            activeSniper = null;
+          } else if (ds.batchShots >= def.maxEntries) {
+            pushEvent({
+              type: 'HOLD',
+              strategyId: def.id,
+              strategyName: `${def.name} [${activeRule.toUpperCase()}]`,
+              target: def.betTarget,
+              bet: ds.cur,
+              shot: ds.cShots,
+              maxEntries: maxShots,
+              mult: r
+            });
+            ds.inBatch = false;
+            ds.batchShots = 0;
+            activeSniper = null;
+          } else {
+            activeSniper.bet = ds.cur;
+            pushEvent({
+              type: won ? 'WIN' : 'GALE',
+              strategyId: def.id,
+              strategyName: `${def.name} [${activeRule.toUpperCase()}${won ? ` • ${ds.cw}/${targetW}W` : ''}]`,
+              target: def.betTarget,
+              bet: ds.cur,
+              shot: ds.cShots + 1,
+              maxEntries: maxShots,
+              mult: r
+            });
+          }
+
+          // 1b. Processa o OUTRO lado (totalmente separado — se estiver em lote, avança gale VIRTUAL!)
+          const os = st.dual[otherRule];
+          const wonOther = didWinDiceRoll(r, otherRule, def.betTarget);
+          if (os.inBatch) {
+            os.batchShots++;
+            os.cShots++;
+            if (wonOther) {
+              os.cPnl += os.cur * (Q - 1);
+              if (maxBetween > 0) {
+                if (os.cw === 0 || os.sW <= maxBetween) os.cw++;
+                else os.cw = 1;
+                os.sW = 0;
+              } else {
+                os.cw++;
+              }
+              os.dry = 0;
+              os.seen50 = true;
+            } else {
+              os.cPnl -= os.cur;
+              os.sW++;
+              if (maxBetween > 0 && os.sW > maxBetween) os.cw = 0;
+              os.cur = Math.max(0.00000256, Number((os.cur * mf).toFixed(8)));
+              os.dry++;
+            }
+            const oClose = (os.cw >= targetW && os.cPnl > 0) || (ovMult > 0 && os.base > 0 && os.cur >= os.base * ovMult && os.cPnl > 0);
+            if (oClose) {
+              os.inBatch = false; os.batchShots = 0; os.cPnl = 0; os.cShots = 0; os.cw = 0; os.sW = 0; os.base = 0; os.cur = 0;
+            } else if (os.batchShots >= def.maxEntries) {
+              os.inBatch = false; os.batchShots = 0;
+            }
+          } else {
+            if (wonOther) { os.dry = 0; os.seen50 = true; }
+            else { os.dry++; }
+          }
+
+          st.sh.realShots = Math.max(st.dual.under.cShots, st.dual.over.cShots);
+          st.sh.realBet = Math.max(st.dual.under.cur, st.dual.over.cur);
+          st.sh.realPnl = st.dual.under.cPnl + st.dual.over.cPnl;
+          st.sh.wons = st.dual.under.wons + st.dual.over.wons;
+          st.sh.lockedSide = activeSniper ? activeSniper.rule : (st.dual.under.inBatch ? 'under' : (st.dual.over.inBatch ? 'over' : null));
+        } else if (def.type === 'shadow_sniper') {
           handledRealStratId = def.id;
           const sh = st.sh;
           const stake = activeSniper.bet;
@@ -951,6 +1140,82 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
 
         if (didWinDiceRoll(r, 'under', def.triggerTarget)) st.tU = 0; else st.tU++;
         if (didWinDiceRoll(r, 'over', def.triggerTarget)) st.tO = 0; else st.tO++;
+
+        // Estratégia independentSides: cada lado (UNDER e OVER) evolui separado (virtual se fora do canal real!)
+        if (def.independentSides && st.dual && handledRealStratId !== def.id) {
+          const Q = exactDiceMultFor(def.betTarget);
+          const mf = 1 + Number(def.galePct || 1.3) / 100;
+          const targetW = Number(def.realTargetWins || 3);
+          const maxBetween = Number(def.maxShotsBetweenWins || 60);
+          const ovMult = Number(def.realOverrideMult || 8.0);
+          for (const side of ['under', 'over']) {
+            const ds = st.dual[side];
+            const wonSide = didWinDiceRoll(r, side, def.betTarget);
+            if (ds.inBatch) {
+              ds.batchShots++;
+              ds.cShots++;
+              if (wonSide) {
+                ds.cPnl += ds.cur * (Q - 1);
+                if (maxBetween > 0) {
+                  if (ds.cw === 0 || ds.sW <= maxBetween) ds.cw++;
+                  else ds.cw = 1;
+                  ds.sW = 0;
+                } else {
+                  ds.cw++;
+                }
+                ds.dry = 0;
+                ds.seen50 = true;
+              } else {
+                ds.cPnl -= ds.cur;
+                ds.sW++;
+                if (maxBetween > 0 && ds.sW > maxBetween) ds.cw = 0;
+                ds.cur = Math.max(0.00000256, Number((ds.cur * mf).toFixed(8)));
+                ds.dry++;
+              }
+              const sClose = (ds.cw >= targetW && ds.cPnl > 0) || (ovMult > 0 && ds.base > 0 && ds.cur >= ds.base * ovMult && ds.cPnl > 0);
+              if (sClose) {
+                ds.inBatch = false; ds.batchShots = 0; ds.cPnl = 0; ds.cShots = 0; ds.cw = 0; ds.sW = 0; ds.base = 0; ds.cur = 0;
+              } else if (ds.batchShots >= def.maxEntries) {
+                ds.inBatch = false; ds.batchShots = 0;
+              }
+            } else {
+              if (wonSide) { ds.dry = 0; ds.seen50 = true; }
+              else { ds.dry++; }
+            }
+          }
+          // Dispara novo lote limpo (exige 50x+ seguido de 160r < 50x naquele lado!)
+          for (const side of ['under', 'over']) {
+            const ds = st.dual[side];
+            const ready = def.clean160 ? (ds.seen50 && ds.dry >= def.threshold) : (ds.dry >= def.threshold);
+            if (!ds.inBatch && ready) {
+              ds.inBatch = true;
+              ds.batchShots = 0;
+              if (ds.cShots === 0) {
+                ds.base = calcShadowRealBase(def);
+                ds.cur = ds.base;
+              }
+              memoryDirty = true;
+            }
+          }
+          st.sh.realShots = Math.max(st.dual.under.cShots, st.dual.over.cShots);
+          st.sh.realBet = Math.max(st.dual.under.cur, st.dual.over.cur);
+          st.sh.realPnl = st.dual.under.cPnl + st.dual.over.cPnl;
+          st.sh.lockedSide = st.dual.under.inBatch ? 'under' : (st.dual.over.inBatch ? 'over' : null);
+        } else if (def.independentSides && st.dual) {
+          for (const side of ['under', 'over']) {
+            const ds = st.dual[side];
+            const ready = def.clean160 ? (ds.seen50 && ds.dry >= def.threshold) : (ds.dry >= def.threshold);
+            if (!ds.inBatch && ready) {
+              ds.inBatch = true;
+              ds.batchShots = 0;
+              if (ds.cShots === 0) {
+                ds.base = calcShadowRealBase(def);
+                ds.cur = ds.base;
+              }
+              memoryDirty = true;
+            }
+          }
+        }
       }
 
       // 5. Arma próximos lotes virtuais (apenas estratégias com useShadow !== false!)
@@ -980,6 +1245,24 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
         for (const st of states) {
           const def = st.def;
           if (def.active === false) continue;
+
+          if (def.type === 'shadow_sniper' && def.independentSides && st.dual) {
+            const uReady = st.dual.under.inBatch;
+            const oReady = st.dual.over.inBatch;
+            if (uReady || oReady) {
+              let trigRule = null;
+              if (uReady && !oReady) trigRule = 'under';
+              else if (oReady && !uReady) trigRule = 'over';
+              else trigRule = st.dual.under.cShots >= st.dual.over.cShots ? 'under' : 'over';
+              const ds = st.dual[trigRule];
+              if (ds.base <= 0) ds.base = calcShadowRealBase(def);
+              if (ds.cur <= 0) ds.cur = ds.base;
+              const startBet = ds.cur;
+              const expProf = startBet * (def.betTarget - 1);
+              candidates.push({ st, trigRule, memKey: 'shared', startBet, expProf });
+            }
+            continue;
+          }
 
           if (def.type === 'shadow_sniper') {
             if (!st.sh.realOn) continue;
