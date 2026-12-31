@@ -1,8 +1,8 @@
-// Pack Elite Wolfbet DICE v6.0 — 50x Limpo 160r (U+O separados + gale virtual em paralelo!)
-//   • 50x Limpo 160r: 50x+ -> Seca>=160r | Lote 30t | Gale +1.3% | 3W <= 60e | Override 8x | Bet 0.00045% banca
+// Pack Elite Wolfbet DICE v6.1 — 50x Limpo 160r (U+O sep + gale virtual + Stop Reset 40%!)
+//   • 50x Limpo 160r: 50x+ -> Seca>=160r | Lote 30t | Gale +1.3% | 3W <= 60e | Override 8x | Stop 40% | Bet 0.00045% banca
 // A 30x Direto e as 10 estratégias originais do Pack v1.0 continuam salvas abaixo como BACKUP/PAUSADAS (active: false).
 
-export const DICE_PACK_VERSION = 'v6_solo_50x_limpo_uo_sep';
+export const DICE_PACK_VERSION = 'v6_1_solo_50x_limpo_stop40';
 
 export const WOLFBET_DICE_PACK = [
   // ==========================================================================
@@ -34,7 +34,7 @@ export const WOLFBET_DICE_PACK = [
   },
   {
     id: 'dc_c2a_50x_direto',
-    name: '💎 50x Limpo 160r (U+O sep • 30t • Gale +1.3% • 3W<=60e • Ov 8x)',
+    name: '💎 50x Limpo 160r (U+O sep • 30t • Gale +1.3% • 3W<=60e • Ov 8x • Stop 40%)',
     type: 'shadow_sniper',
     galeMode: 'shadow_sniper',
     useShadow: false,          // Entra direto após 50x+ seguido de 160r limpas
@@ -52,7 +52,7 @@ export const WOLFBET_DICE_PACK = [
     realSoroPct: 0,            // Mantém a bet conquistada até fechar o cluster
     realOverrideMult: 8.0,     // Se bet >= 8x a bet inicial e ciclo > $0 -> reseta na hora!
     maxTotalShots: 0,
-    maxCycleLossPct: 0,
+    maxCycleLossPct: 40,       // Stop Reset: perdeu >= 40% da banca do ciclo -> reseta p/ bet inicial!
     cooldownSpins: 0,
     baseBetFactor: 1.0,
     condition: 'always',
@@ -754,6 +754,9 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
 
           const hitCluster = ds.cw >= targetW && ds.cPnl > 0;
           const hitOverride = ovMult > 0 && ds.base > 0 && stake >= ds.base * ovMult && ds.cPnl > 0;
+          const lossPct = Number(def.maxCycleLossPct ?? 0);
+          const refBalStop = Math.max(1, liveBalance + Math.max(0, -ds.cPnl));
+          const hitDollarStop = !won && lossPct > 0 && ds.cPnl <= -(refBalStop * (lossPct / 100));
 
           if (hitCluster || hitOverride) {
             const closedPnl = ds.cPnl;
@@ -762,6 +765,29 @@ export function createDiceSniperEngine(initialBaseBet, initialStrategies, initia
               type: 'WIN',
               strategyId: def.id,
               strategyName: `${def.name} [${activeRule.toUpperCase()} • +$${closedPnl.toFixed(4)}]`,
+              target: def.betTarget,
+              bet: stake,
+              shot: ds.cShots,
+              maxEntries: maxShots,
+              mult: r
+            });
+            ds.inBatch = false;
+            ds.batchShots = 0;
+            ds.cPnl = 0;
+            ds.cShots = 0;
+            ds.cw = 0;
+            ds.sW = 0;
+            ds.base = 0;
+            ds.cur = 0;
+            activeSniper = null;
+          } else if (hitDollarStop) {
+            const acceptedLoss = ds.cPnl;
+            ds.stops = (ds.stops || 0) + 1;
+            st.sh.stops = (st.sh.stops || 0) + 1;
+            pushEvent({
+              type: 'LOSS',
+              strategyId: def.id,
+              strategyName: `${def.name} [${activeRule.toUpperCase()} • STOP RESET 🛡️ -$${Math.abs(acceptedLoss).toFixed(4)}]`,
               target: def.betTarget,
               bet: stake,
               shot: ds.cShots,
