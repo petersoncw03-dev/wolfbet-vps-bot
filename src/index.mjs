@@ -112,8 +112,12 @@ async function main() {
     diceStore.setSetting('dice_pack_version', DICE_PACK_VERSION);
     diceCfg.mode = 'sniper';
     diceCfg.stopLossAmount = 0;
+    // Aposta mínima oficial do Dice na Wolfbet: 0.00000001 USDT (reduz custo do scout em 256x!)
+    if (!diceCfg.baseBet || Number(diceCfg.baseBet) > 0.00000001 && Number(diceCfg.baseBet) <= 0.00001) {
+      diceCfg.baseBet = 0.00000001;
+    }
     diceStore.setSetting('runtime_config', { ...diceCfg });
-    console.log(`[Dice Pack] 🚀 Migrado para ${DICE_PACK_VERSION}: SÓ 50x Direto ATIVO + ${diceStrategies.length - 1} PAUSADAS/BACKUP (OFF).`);
+    console.log(`[Dice Pack] 🚀 Migrado para ${DICE_PACK_VERSION}: 50x OURO (0.000225% • +1.3% • Soro -25% • Ov 8x • Pausa 150t→250r • Stop 40% • Scout ${diceCfg.baseBet}) ATIVO + ${diceStrategies.length - 1} PAUSADAS/BACKUP (OFF).`);
   } else {
     const existingDiceIds = new Set(diceStrategies.map(s => s.id));
     let addedDice = false;

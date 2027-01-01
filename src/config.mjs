@@ -33,7 +33,7 @@ export const config = {
   token: process.env.WOLFBET_TOKEN || '',
   proxyUrl: normalizeProxyUrl(process.env.PROXY_URL || ''),
   currency: (process.env.CURRENCY || 'usdt').toLowerCase(),
-  baseBet: Number(process.env.BASE_BET || '0.00000256'),
+  baseBet: Number(process.env.BASE_BET || '0.00000001'),
   sniperBaseBet: Number(process.env.SNIPER_BASE_BET || '0.0005'),
   scoutTarget: Number(process.env.SCOUT_TARGET || '1.0102'),
   mode: (process.env.MODE || 'collect').toLowerCase(), // 'collect' | 'sniper'
